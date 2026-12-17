@@ -1,0 +1,200 @@
+/* JAPAN TRAVEL MAP 基本スタイル（Claude原案 2026-12-17） */
+:root {
+  --color-primary: #0369a1;
+  --color-primary-dark: #075985;
+  --color-accent: #f97316;
+  --color-text: #1e293b;
+  --color-muted: #64748b;
+  --color-bg: #f8fbfd;
+  --color-surface: #ffffff;
+  --color-border: #dbe7ef;
+  --radius: 14px;
+  --shadow: 0 4px 16px rgb(15 76 117 / 8%);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', Meiryo, sans-serif;
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+a { color: var(--color-primary); }
+
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* ヘッダー */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+.site-logo {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-dark);
+  text-decoration: none;
+}
+.site-nav { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; }
+.site-nav a { color: var(--color-text); text-decoration: none; font-size: 0.9rem; }
+.site-nav a:hover { color: var(--color-primary); }
+
+/* 本文・フッター */
+.site-main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.site-footer {
+  margin-top: 48px;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #e0f2fe;
+  background: #0c4a6e;
+}
+.site-footer a { color: #ffffff; }
+
+/* 共通部品 */
+.card {
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.button {
+  padding: 10px 22px;
+  font: inherit;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--color-primary);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.button:hover { background: var(--color-primary-dark); }
+.button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+/* ホーム */
+.home-hero {
+  padding: 64px 20px 48px;
+  text-align: center;
+  background: linear-gradient(160deg, #e0f2fe, #f0fdfa 55%, #fff7ed);
+  border-radius: 24px;
+}
+.home-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 3.2rem);
+  line-height: 1.2;
+  color: var(--color-primary-dark);
+}
+.home-subtitle { margin: 12px 0 28px; font-size: 1.05rem; }
+.home-search { display: flex; gap: 8px; max-width: 560px; margin: 0 auto; }
+.home-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 20px;
+  font: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+.home-search-button { white-space: nowrap; }
+.home-search-note { margin: 8px 0 0; font-size: 0.8rem; color: var(--color-muted); }
+
+.home-section { margin-top: 56px; }
+.home-heading {
+  margin: 0;
+  padding-left: 12px;
+  font-size: 1.4rem;
+  border-left: 6px solid var(--color-accent);
+}
+.home-lead { margin: 8px 0 20px; color: var(--color-muted); }
+
+.home-region-grid,
+.home-card-grid,
+.home-category-grid { display: grid; gap: 16px; }
+.home-region-grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.home-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.home-category-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+
+.home-region-name { margin: 0 0 12px; font-size: 1.1rem; color: var(--color-primary-dark); }
+.home-prefecture-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.home-chip,
+.home-category {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.home-chip { padding: 6px 14px; font-size: 0.9rem; border-radius: 999px; }
+.home-category {
+  min-height: 72px;
+  padding: 12px;
+  font-weight: 700;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.home-chip:hover,
+.home-category:hover { border-color: var(--color-primary); background: #f0f9ff; }
+
+.home-budget-card { text-align: center; }
+.home-budget-price { margin: 0; font-size: 1.5rem; color: var(--color-primary-dark); }
+.home-badge {
+  display: inline-block;
+  padding: 2px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #9a3412;
+  background: #ffedd5;
+  border-radius: 999px;
+}
+
+.home-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 20;
+  width: min(92vw, 480px);
+  margin: 0;
+  padding: 12px 16px;
+  text-align: center;
+  color: #ffffff;
+  background: #0f172a;
+  border-radius: var(--radius);
+  transform: translateX(-50%);
+}
+.home-notice:empty { opacity: 0; pointer-events: none; }
+
+@media (max-width: 600px) {
+  .site-header-inner { flex-direction: column; align-items: flex-start; }
+  .site-nav { max-width: 100%; }
+  .home-hero { padding: 40px 16px 32px; border-radius: 16px; }
+  .home-search { flex-direction: column; }
+  .home-search-input { flex: none; }
+  .home-section { margin-top: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .home-chip,
+  .home-category { transition: none; }
+}
