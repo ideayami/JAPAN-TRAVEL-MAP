@@ -28,6 +28,7 @@ export function renderAbout(container: HTMLElement): void {
       'JAPAN TRAVEL MAPは、日本全国の観光情報を地図や一覧で探せる無料のサービスです。',
       'マイリストや保存したプランは、このブラウザ内に保存します。',
       '掲載スポットは順次追加するもので、全国の施設を網羅してはいません。',
+      '2026年12月17日時点で26,484件を掲載しています。',
     ]),
     block('情報の出典と確認方針', [
       '公式情報を優先します。',
@@ -87,6 +88,10 @@ export function renderAbout(container: HTMLElement): void {
       '有料APIと有料ライブラリは使いません。',
       'Cloudflareの無料枠などで運用するため、枠を超えると一部の機能が停止することがあります。',
     ]),
+    block('情報の訂正・お問い合わせ', [
+      '掲載情報の誤りや古くなった情報を見つけた場合は、GitHubのIssuesからお知らせください。確認のうえ修正します。',
+      '個人情報や非公開の情報は書き込まないでください。',
+    ]),
     block('免責事項', [
       '掲載情報の正確性、完全性、最新性は保証しません。',
       '料金、営業時間、定休日、開催状況、交通状況は、必ず公式情報で確認してください。',
@@ -94,5 +99,10 @@ export function renderAbout(container: HTMLElement): void {
       'サービスの内容は、予告なく変更・停止することがあります。',
     ]),
   );
+  const contact = el('a', 'about-link', 'GitHub Issues（訂正・お問い合わせ）');
+  contact.href = 'https://github.com/ideayami/JAPAN-TRAVEL-MAP/issues';
+  contact.target = '_blank';
+  contact.rel = 'noopener noreferrer';
+  root.append(contact);
   container.replaceChildren(root);
 }
