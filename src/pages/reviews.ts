@@ -138,7 +138,7 @@ function pager(onMove: (delta: number) => void): {
   return {
     node,
     update(page, total) {
-      const pages = Math.ceil(total / PAGE_SIZE);
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       node.hidden = pages <= 1;
       label.textContent = `${page + 1} / ${pages} ページ`;
       previous.disabled = page <= 0;
@@ -349,8 +349,40 @@ function publicView(): HTMLElement {
     }
   });
 
+  const spotSearch = el('input', 'review-input');
+  spotSearch.type = 'search';
+  spotSearch.placeholder = 'スポット名で検索（例：浅草寺）';
+  const spotSearchButton = button('スポットを検索', async () => {
+    const q = spotSearch.value.trim();
+    if (!q) return;
+    try {
+      const result = await loadWithFallback(
+        `/api/spots?limit=100&q=${encodeURIComponent(q)}`, 'spots', 'sample-spots.json',
+      );
+      if (!result.isSample && result.items.length > 0) {
+        spots = result.items as Spot[];
+        isSample = false;
+        spotSelect.replaceChildren(...spots.map((spot) => {
+          const option = el('option', '',
+            `${spot.name}（${findPrefecture(spot.prefectureCode)?.name ?? spot.prefectureCode}）`);
+          option.value = spot.id;
+          return option;
+        }));
+        page = 0;
+        updateTarget();
+        void load();
+        spotMessage.show(`${spots.length}件見つかりました。`);
+      } else {
+        spotMessage.show('見つかりませんでした。別のキーワードを試してください。', true);
+      }
+    } catch {
+      spotMessage.show('検索できませんでした。', true);
+    }
+  });
   root.append(
     el('h3', '', '口コミ一覧'),
+    field('スポット検索', spotSearch),
+    spotSearchButton,
     field('スポット', spotSelect),
     spotMessage.node,
     summary,
@@ -368,7 +400,7 @@ function publicView(): HTMLElement {
       isSample = result.isSample;
       spotSelect.replaceChildren(...spots.map((spot) => {
         const option = el('option', '',
-          `${spot.name}（${findPrefecture(spot.prefectureCode)?.name ?? spot.prefectureCode} ${spot.municipality}）`);
+          `${spot.name}（${findPrefecture(spot.prefectureCode)?.name ?? spot.prefectureCode}${spot.municipality === findPrefecture(spot.prefectureCode)?.name ? '' : ` ${spot.municipality}`}）`);
         option.value = spot.id;
         return option;
       }));
