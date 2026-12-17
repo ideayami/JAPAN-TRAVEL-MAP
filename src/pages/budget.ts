@@ -323,8 +323,20 @@ export function renderBudget(container: HTMLElement): void {
 
   let spots: Spot[] = [];
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (destination.value) {
+      try {
+        const loaded = await loadWithFallback(
+          `/api/spots?limit=1000&prefecture=${destination.value}`, 'spots', 'sample-spots.json',
+        );
+        if (!loaded.isSample) {
+          const byId = new Map(spots.map((s) => [s.id, s]));
+          for (const s of loaded.items as Spot[]) byId.set(s.id, s);
+          spots = [...byId.values()];
+        }
+      } catch { /* 読み込み済みデータで続行 */ }
+    }
     const budget = Number(preset.value === 'custom' ? custom.value : preset.value);
     const count = Number(people.value);
     const stay = duration.value === 'stay';
