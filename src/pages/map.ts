@@ -97,16 +97,27 @@ function isSpot(value: unknown): value is Spot {
 
 const API_BASE = 'https://japan-travel-map-api.ideayami1021-292.workers.dev';
 
-/** 検索APIからスポットを取得。失敗したらサンプルJSONに切り替える */
-async function fetchSpots(): Promise<unknown> {
+/** 検索APIからスポットを取得。都道府県指定時は全件をページング取得する */
+async function fetchSpots(prefectureCode = ''): Promise<unknown> {
   try {
-    const response = await fetch(`${API_BASE}/api/spots?limit=1000`, {
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = (await response.json()) as { spots?: unknown };
-    if (Array.isArray(data.spots)) return data.spots;
-    throw new Error('形式が不正です');
+    const all: unknown[] = [];
+    let offset = 0;
+    for (;;) {
+      const params = new URLSearchParams({ limit: '1000', offset: String(offset) });
+      if (prefectureCode) params.set('prefecture', prefectureCode);
+      const response = await fetch(`${API_BASE}/api/spots?${params}`, {
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = (await response.json()) as { spots?: unknown; total?: unknown };
+      if (!Array.isArray(data.spots)) throw new Error('形式が不正です');
+      all.push(...data.spots);
+      offset += data.spots.length;
+      // 全国表示は最初の1000件まで（都道府県を選ぶと全件取得）
+      if (!prefectureCode || data.spots.length === 0
+        || (typeof data.total === 'number' && offset >= data.total)) break;
+    }
+    return all;
   } catch {
     return fetchJson('data/sample-spots.json');
   }
@@ -339,10 +350,22 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
     detail.scrollIntoView({ block: 'nearest' });
   };
 
+  let fetchSequence = 0;
   const selectPrefecture = (code: string): void => {
     prefectureCode = code;
     selectedId = '';
     update();
+    if (!code) return;
+    const current = ++fetchSequence;
+    heading.textContent = '読み込み中…';
+    void fetchSpots(code).then((raw) => {
+      if (current !== fetchSequence || prefectureCode !== code) return;
+      if (Array.isArray(raw)) {
+        const fetched = raw.filter(isSpot);
+        if (fetched.length > 0) spots = fetched;
+      }
+      update();
+    });
   };
 
   for (const feature of features) {
