@@ -387,7 +387,7 @@ export function renderBudget(container: HTMLElement): void {
 
   void (async () => {
     try {
-      const loaded = await loadWithFallback('/api/spots?limit=100', 'spots', 'sample-spots.json');
+      const loaded = await loadWithFallback('/api/spots?limit=100&sample=1', 'spots', 'sample-spots.json');
       spots = (loaded.items as Spot[]).filter(
         (s) => s && typeof s.name === 'string' && typeof s.prefectureCode === 'string',
       );
