@@ -4,6 +4,7 @@
 開発・運用は完全無料（Cloudflare無料枠のみ、有料API・有料AI API不使用）。
 
 公開URL: https://japan-travel-map-eny.pages.dev
+掲載スポット: 26,484件（2026-12-17時点。OpenStreetMap由来26,460件＋初期登録24件）
 API: https://japan-travel-map-api.ideayami1021-292.workers.dev
 
 ## 機能（Phase 1〜8 完了、2026-12-17）
