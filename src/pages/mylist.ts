@@ -104,7 +104,7 @@ export function renderMyList(container: HTMLElement): void {
     card.append(
       el('h4', 'mylist-name', spot.name),
       el('p', 'mylist-note',
-        `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality}／${spot.category}`
+        `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality === findPrefecture(spot.prefectureCode)?.name ? '' : spot.municipality}／${spot.category}`
         + `／情報状態：${STATUS_LABELS[spot.status]}`),
     );
     return card;
