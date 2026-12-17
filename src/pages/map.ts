@@ -426,4 +426,16 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   layout.append(panel);
   root.append(controls, layout);
   update();
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const prefParam = params.get('pref') ?? '';
+  const catParam = params.get('cat') ?? '';
+  if (catParam && SPOT_CATEGORIES.includes(catParam as never)) {
+    category = catParam;
+    categorySelect.value = catParam;
+  }
+  if (prefParam && PREFECTURES.some((p) => p.code === prefParam)) {
+    selectPrefecture(prefParam);
+  } else if (category) {
+    update();
+  }
 }
