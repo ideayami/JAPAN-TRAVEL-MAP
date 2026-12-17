@@ -3,6 +3,7 @@ import { renderHome } from './pages/home';
 import { renderMap } from './pages/map';
 import { renderEvents } from './pages/events';
 import { renderRanking } from './pages/ranking';
+import { renderBudget } from './pages/budget';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app が見つかりません');
@@ -16,6 +17,7 @@ app.innerHTML = `
         <a href="#/map">全国観光マップ</a>
         <a href="#/events">イベント</a>
         <a href="#/ranking">ランキング</a>
+        <a href="#/budget">予算別プラン</a>
       </nav>
     </div>
   </header>
@@ -35,6 +37,8 @@ function route(): void {
     renderMap(root);
   } else if (location.hash.startsWith('#/events')) {
     renderEvents(root);
+  } else if (location.hash.startsWith('#/budget')) {
+    renderBudget(root);
   } else if (location.hash.startsWith('#/ranking')) {
     renderRanking(root);
   } else {
