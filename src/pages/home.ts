@@ -4,7 +4,7 @@
  */
 import { PREFECTURES, REGIONS, SPOT_CATEGORIES } from '../types';
 import type { Spot } from '../types';
-import { el, findPrefecture, loadWithFallback, STATUS_LABELS } from './shared';
+import { API_BASE, el, fetchJson, findPrefecture, isRecord, loadWithFallback, STATUS_LABELS } from './shared';
 
 const BUDGETS = [
   { limit: 1000, theme: '気軽なおでかけ' },
@@ -82,7 +82,7 @@ export function renderHome(container: HTMLElement): void {
           el('h3', '', spot.name),
           el('p', '', `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality === findPrefecture(spot.prefectureCode)?.name ? '' : spot.municipality}／${spot.category}／情報状態：${STATUS_LABELS[spot.status]}`),
           el('p', '', spot.description),
-          linkChip('マップで見る', '#/map', 'home-chip'),
+          linkChip('マップで見る', `#/map?pref=${spot.prefectureCode}`, 'home-chip'),
         );
         results.append(card);
       }
@@ -145,6 +145,36 @@ export function renderHome(container: HTMLElement): void {
   }
   features.append(featureGrid);
 
-  root.append(hero, areas, categories, budgets, features);
+  // 掲載状況＋おすすめスポット（API取得、失敗時は非表示のまま）
+  const stats = el('p', 'home-search-note', '');
+  hero.append(stats);
+  const picks = section('home-picks', 'おすすめスポット', '登録スポットからランダムに表示します。');
+  const pickGrid = el('div', 'home-card-grid');
+  picks.append(pickGrid);
+  void (async () => {
+    try {
+      const data = await fetchJson(`${API_BASE}/api/stats`);
+      if (isRecord(data) && typeof data.total === 'number') {
+        stats.textContent = `現在 ${data.total.toLocaleString('ja-JP')} 件のスポットを掲載中（47都道府県）`;
+      }
+    } catch { /* 表示なし */ }
+    try {
+      const result = await loadWithFallback('/api/spots?sample=1&limit=6', 'spots', 'sample-spots.json');
+      for (const spot of result.items as Spot[]) {
+        const card = el('article', 'card');
+        const pref = findPrefecture(spot.prefectureCode)?.name ?? '';
+        card.append(
+          el('h3', '', spot.name),
+          el('p', '', `${pref}${spot.municipality === pref ? '' : spot.municipality}／${spot.category}`),
+          el('p', '', spot.description),
+          linkChip('マップで見る', `#/map?pref=${spot.prefectureCode}`, 'home-chip'),
+        );
+        pickGrid.append(card);
+      }
+      if (pickGrid.childElementCount === 0) picks.remove();
+    } catch { picks.remove(); }
+  })();
+
+  root.append(hero, picks, areas, categories, budgets, features);
   container.replaceChildren(root);
 }
