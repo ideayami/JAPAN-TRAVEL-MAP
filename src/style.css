@@ -263,3 +263,64 @@ a { color: var(--color-primary); }
   .map-figure.card { padding: 8px; }
   .map-list { max-height: none; }
 }
+
+/* Phase 4: イベント・ランキング（Claude原案 2026-12-17） */
+.events-title,
+.ranking-title { margin: 8px 0 16px; color: var(--color-primary-dark); }
+.events-lead { color: var(--color-muted); }
+.events-status,
+.events-empty,
+.ranking-status { color: var(--color-muted); }
+.events-note,
+.ranking-note,
+.ranking-lead {
+  padding: 8px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+}
+.events-filters { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; }
+.events-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--color-muted); }
+.events-field .map-select { width: 100%; box-sizing: border-box; }
+.events-count,
+.ranking-total { font-weight: 700; }
+.events-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.events-card { overflow-wrap: anywhere; }
+.events-card p { margin: 4px 0; }
+.events-name { margin: 0 0 8px; font-size: 1.1rem; color: var(--color-primary-dark); }
+.events-period { font-weight: 700; }
+.events-meta { font-size: 0.9rem; color: var(--color-muted); }
+.events-links { display: flex; gap: 16px; }
+.events-link { color: var(--color-primary); }
+.ranking-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.ranking-heading { margin: 0 0 8px; font-size: 1.05rem; color: var(--color-primary-dark); }
+.ranking-list { list-style: none; margin: 0; padding: 0; }
+.ranking-item {
+  display: grid;
+  grid-template-columns: 3.5em 1fr auto;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.ranking-rank { font-weight: 700; color: var(--color-primary-dark); }
+.ranking-bar {
+  grid-column: 2 / -1;
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-bg);
+  border-radius: var(--radius);
+}
+.ranking-bar-fill { height: 100%; background: var(--color-primary); }
+@media (max-width: 640px) {
+  .events-filters { grid-template-columns: 1fr; }
+}

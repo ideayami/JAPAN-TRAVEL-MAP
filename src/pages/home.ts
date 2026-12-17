@@ -15,9 +15,9 @@ const BUDGETS = [
 ];
 
 const ROADMAP = [
-  { title: '観光マップ', text: '地図から観光スポットを探せる機能です。' },
-  { title: 'イベント情報', text: '開催期間と情報の出典を確認できる一覧です。' },
+  { title: '予算別旅行プラン', text: '予算の根拠と確認日を表示する特集です。' },
   { title: 'AI旅行コース', text: '希望に合わせた旅行コースの参考案です。' },
+  { title: '口コミ・投稿', text: '承認済みの投稿だけを公開する仕組みです。' },
 ];
 
 function el<K extends keyof HTMLElementTagNameMap>(

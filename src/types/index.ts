@@ -125,3 +125,26 @@ export const REGIONS: readonly Region[] = [
   region('shikoku', '四国'),
   region('kyushu-okinawa', '九州・沖縄'),
 ];
+
+export const EVENT_CATEGORIES = [
+  '祭り', 'イルミネーション', '花火', '伝統行事', '展示・公演', 'スポーツ', 'グルメ', 'その他',
+] as const;
+
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/** 未確認の項目は推測で埋めず、null にする */
+export interface EventItem {
+  id: string;
+  name: string;
+  category: string;
+  prefectureCode: string;
+  municipality: string;
+  venue: string | null;
+  startAt: string; // YYYY-MM-DD または YYYY-MM-DDTHH:mm
+  endAt: string | null;
+  price: string | null;
+  officialUrl: string | null;
+  sourceUrl: string | null;
+  verifiedAt: string | null; // YYYY-MM-DD
+  status: SpotStatus;
+}

@@ -1,6 +1,8 @@
 import './style.css';
 import { renderHome } from './pages/home';
 import { renderMap } from './pages/map';
+import { renderEvents } from './pages/events';
+import { renderRanking } from './pages/ranking';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app が見つかりません');
@@ -12,6 +14,8 @@ app.innerHTML = `
       <nav class="site-nav" aria-label="メインナビゲーション">
         <a href="#/">ホーム</a>
         <a href="#/map">全国観光マップ</a>
+        <a href="#/events">イベント</a>
+        <a href="#/ranking">ランキング</a>
       </nav>
     </div>
   </header>
@@ -29,6 +33,10 @@ function route(): void {
   if (!root) return;
   if (location.hash.startsWith('#/map')) {
     renderMap(root);
+  } else if (location.hash.startsWith('#/events')) {
+    renderEvents(root);
+  } else if (location.hash.startsWith('#/ranking')) {
+    renderRanking(root);
   } else {
     renderHome(root);
   }
