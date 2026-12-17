@@ -363,7 +363,7 @@ function publicView(): HTMLElement {
 
   void (async () => {
     try {
-      const result = await loadWithFallback('/api/spots?limit=100', 'spots', 'sample-spots.json');
+      const result = await loadWithFallback('/api/spots?limit=100&sample=1', 'spots', 'sample-spots.json');
       spots = result.items as Spot[];
       isSample = result.isSample;
       spotSelect.replaceChildren(...spots.map((spot) => {
