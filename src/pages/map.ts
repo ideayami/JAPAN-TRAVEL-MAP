@@ -322,7 +322,7 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
 
     const areaName = PREFECTURES.find((p) => p.code === prefectureCode)?.name ?? '全国';
     heading.textContent = `${areaName}のスポット（${spotsLoaded ? `${inArea.length}件` : '取得失敗'}）`;
-    list.replaceChildren(...inArea.map((spot) => {
+    list.replaceChildren(...inArea.slice(0, 300).map((spot) => {
       const button = el('button', 'map-list-button');
       button.type = 'button';
       button.setAttribute('aria-pressed', String(spot.id === selectedId));
@@ -335,6 +335,9 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
       item.append(button);
       return item;
     }));
+    if (inArea.length > 300) {
+      list.append(el('li', 'map-note', `表示は先頭300件までです（全${inArea.length}件）。ジャンルで絞り込んでください。`));
+    }
     if (spotsLoaded && inArea.length === 0) {
       list.append(el('li', 'map-note', '条件に合うスポットはまだ登録されていません。'));
     }
