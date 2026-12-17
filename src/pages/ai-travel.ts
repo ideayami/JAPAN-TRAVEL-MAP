@@ -51,23 +51,38 @@ text: string;
 
 interface SpotData { spots: Spot[]; total: number; isSample: boolean}
 
-async function loadSpots(prefectureCode: string): Promise<SpotData> {
+async function loadSpots(prefectureCode: string, interests: string[]): Promise<SpotData> {
 const result = await loadWithFallback(
-`/api/spots?limit=100&prefecture=${prefectureCode}`,
+`/api/spots?limit=1000&prefecture=${prefectureCode}`,
 'spots',
 'sample-spots.json',
 );
-const items = result.items as Spot[];
+const byId = new Map<string, Spot>();
+for (const s of result.items as Spot[]) byId.set(s.id, s);
+// 興味ジャンルは先頭1000件に含まれない場合があるため、ジャンル別にも取得する
+if (!result.isSample) {
+for (const category of interests) {
+try {
+const r = await loadWithFallback(
+`/api/spots?limit=100&prefecture=${prefectureCode}&category=${encodeURIComponent(category)}`,
+'spots',
+'sample-spots.json',
+);
+if (!r.isSample) for (const s of r.items as Spot[]) byId.set(s.id, s);
+} catch { /* ジャンル別取得の失敗は無視 */ }
+}
+}
 return {
-spots: items.filter((s) => s.prefectureCode === prefectureCode && s.status!== 'expired'),
+spots: [...byId.values()].filter((s) => s.prefectureCode === prefectureCode && s.status!== 'expired'),
 total: result.total,
 isSample: result.isSample,
 };
 }
 
 function confirmed(spot: Spot, value: string | null): string {
+if (!value) return '未確認';
 const ok = (spot.status === 'official' || spot.status === 'verified') && spot.verifiedAt;
-return ok && value? `${value}（確認日 ${spot.verifiedAt}）`: '未確認';
+return ok? `${value}（確認日 ${spot.verifiedAt}）`: `${value}（OpenStreetMap登録情報・未確認）`;
 }
 
 function rankSpots(spots: Spot[], c: Conditions): Spot[] {
@@ -375,7 +390,7 @@ const buttons = form.querySelectorAll('button');
 buttons.forEach((b) => { b.disabled = true;});
 message.textContent = 'スポットを読み込み中…';
 try {
-const data = await loadSpots(c.prefectureCode);
+const data = await loadSpots(c.prefectureCode, c.interests);
 if (data.spots.length === 0) {
 message.textContent = data.isSample
 ? 'APIから取得できず、サンプルにもこの目的地のスポットがありません。'
@@ -384,7 +399,7 @@ return;
 }
 const notes = [`${data.spots.length}件のスポットを読み込みました。`];
 if (data.isSample) notes.push('サンプルデータを使っています。');
-else if (data.total > 100) notes.push('登録が100件を超えるため、一部のみ使っています。');
+else if (data.total > data.spots.length) notes.push(`登録${data.total}件のうち${data.spots.length}件を使っています。`);
 message.textContent = notes.join('');
 action(c, data);
 } catch {
