@@ -283,6 +283,30 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
     }
     if (!hasPosition(spot)) {
       detail.append(el('p', 'map-note', '位置が未確認のため、地図には表示していません。'));
+    } else {
+      const rad = Math.PI / 180;
+      const nearby = spots
+        .filter((s) => s.id !== spot.id && hasPosition(s))
+        .map((s) => {
+          const x = ((s.longitude as number) - spot.longitude) * rad
+            * Math.cos((((s.latitude as number) + spot.latitude) / 2) * rad);
+          const y = ((s.latitude as number) - spot.latitude) * rad;
+          return { s, km: Math.hypot(x, y) * 6371 };
+        })
+        .filter((r) => r.km <= 10)
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 5);
+      if (nearby.length > 0) {
+        const box = el('div', 'map-nearby');
+        box.append(el('h4', '', '近くのスポット（直線距離）'));
+        for (const { s, km } of nearby) {
+          const btn = el('button', 'map-list-button', `${s.name}（約${km.toFixed(1)}km・${s.category}）`);
+          btn.type = 'button';
+          btn.addEventListener('click', () => selectSpot(s));
+          box.append(btn);
+        }
+        detail.append(box);
+      }
     }
     detail.append(el('p', 'map-note', '訪問前に最新の情報を確認してください。'));
   };
