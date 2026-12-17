@@ -496,3 +496,5 @@ a { color: var(--color-primary); }
 
 a.home-chip, a.home-category { display: inline-block; text-decoration: none; color: inherit; }
 .home-search-results { display: grid; gap: 12px; margin-top: 16px; text-align: left; }
+
+.review-button.review-tab-active { background: #111827; color: #fff; border-color: #111827; }
