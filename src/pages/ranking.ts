@@ -3,7 +3,7 @@
  * 人気順ではなく、掲載スポット件数の集計であることを明記する。
  */
 import { REGIONS } from '../types';
-import { el, findPrefecture, isRecord, loadWithFallback } from './shared';
+import { API_BASE, el, findPrefecture, isRecord, loadWithFallback } from './shared';
 
 interface RankingSpot {
   category: string;
@@ -76,6 +76,43 @@ export function renderRanking(container: HTMLElement): void {
 
   async function load(): Promise<void> {
     try {
+      // 全件集計API（/api/stats）を優先し、失敗したら従来方式に切り替える
+      try {
+        const res = await fetch(`${API_BASE}/api/stats`);
+        if (res.ok) {
+          const data = (await res.json()) as {
+            total: number;
+            byPrefecture: { code: string; n: number }[];
+            byCategory: { category: string; n: number }[];
+          };
+          status.remove();
+          root.append(el('p', 'ranking-total', `スポット総数: ${data.total}件`));
+          const prefRows: Row[] = data.byPrefecture
+            .map((r) => [findPrefecture(r.code)?.name ?? r.code, r.n] as Row)
+            .sort((a, b) => b[1] - a[1]);
+          const catRows: Row[] = data.byCategory
+            .map((r) => [r.category, r.n] as Row)
+            .sort((a, b) => b[1] - a[1]);
+          const regionName = new Map(REGIONS.map((r) => [r.id, r.name]));
+          const regionCounts = new Map<string, number>(REGIONS.map((r) => [r.name, 0]));
+          for (const r of data.byPrefecture) {
+            const pref = findPrefecture(r.code);
+            if (pref) {
+              const name = regionName.get(pref.region) ?? pref.region;
+              regionCounts.set(name, (regionCounts.get(name) ?? 0) + r.n);
+            }
+          }
+          const regionRows: Row[] = [...regionCounts].sort((a, b) => b[1] - a[1]);
+          const grid = el('div', 'ranking-grid');
+          grid.append(
+            createRanking('都道府県別 掲載スポット数', prefRows, 10),
+            createRanking('ジャンル別 掲載スポット数', catRows, 10),
+            createRanking('地方別 掲載スポット数', regionRows),
+          );
+          root.append(grid);
+          return;
+        }
+      } catch { /* 下の従来方式へ */ }
       const { items, total, isSample } = await loadWithFallback(
         '/api/spots?limit=100',
         'spots',
