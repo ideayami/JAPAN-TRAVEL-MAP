@@ -4,6 +4,7 @@ const CATEGORIES = [
     'アクティビティ', '宿泊施設', 'イベント',
 ];
 const STATUSES = ['official', 'verified', 'community', 'estimated', 'unverified', 'expired'];
+const REVIEW_STATUSES = ['pending', 'approved', 'rejected', 'hidden', 'reported'];
 const PREFECTURE_PATTERN = /^(0[1-9]|[1-3]\d|4[0-7])$/;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const SPOT_SELECT = `SELECT id, name, category, prefecture_code AS prefectureCode, municipality,
@@ -116,6 +117,9 @@ function dateTime(text, key) {
         throw new HttpError(400, `${key}は YYYY-MM-DD か YYYY-MM-DDTHH:mm で指定してください。`);
     }
     return text;
+}
+function todayJst() {
+    return new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 function coordinate(body, key, min, max) {
     const value = body[key];
@@ -311,7 +315,172 @@ async function listEvents(url, env) {
     const { results, total } = await search(env, url, EVENT_SELECT, 'events', where, values, 'start_at, id');
     return json(env, { events: results, total });
 }
-async function route(request, env) {
+/* ---------- 口コミ（Phase 7、Claude原案 2026-12-17） ---------- */
+function hasPersonalInfo(text) {
+    const normalized = text.normalize('NFKC').replace(/[‐-―−ー]/g, '-');
+    if (/[\w.+-]+\s*@\s*[\w-]+(\.[\w-]+)+/.test(normalized))
+        return true;
+    const candidates = normalized.match(/(?<!\d)(?:\+81[-\s()]*|\(?0)\d{1,4}[-\s()]*\d{1,4}[-\s()]*\d{3,4}(?!\d)/g) ?? [];
+    return candidates.some((c) => {
+        const digits = c.replace(/\D/g, '').replace(/^81/, '0').replace(/^00/, '0');
+        return digits.length === 10 || digits.length === 11;
+    });
+}
+async function ipHash(request, env) {
+    if (!env.IP_HASH_SALT)
+        throw new HttpError(500, 'サーバー設定が不足しています。');
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', encoder.encode(env.IP_HASH_SALT), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(ip));
+    return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function rateLimit(env, key, seconds, daily) {
+    const now = Math.floor(Date.now() / 1000);
+    const result = await env.DB.prepare(`INSERT INTO rate_limits (ip_hash, last_post_at, post_date, post_count) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT(ip_hash) DO UPDATE SET
+       post_count = CASE WHEN post_date = ?3 THEN post_count + 1 ELSE 1 END,
+       post_date = ?3,
+       last_post_at = ?2
+     WHERE rate_limits.last_post_at <= ?4
+       AND (rate_limits.post_date <> ?3 OR rate_limits.post_count < ?5)`).bind(key, now, todayJst(), now - seconds, daily).run();
+    if (result.meta.changes === 0) {
+        throw new HttpError(429, `送信の制限中です（${seconds}秒以上の間隔、1日${daily}件まで）。`);
+    }
+}
+async function createReview(request, env, ctx) {
+    const body = await readJson(request);
+    const accepted = { ok: true, status: 'pending' };
+    if (body.website !== undefined && body.website !== null && body.website !== '') {
+        return json(env, accepted, 201);
+    }
+    const spotId = requiredText(body, 'spotId', 64);
+    if (!ID_PATTERN.test(spotId))
+        throw new HttpError(400, 'spotIdが不正です。');
+    const displayName = optionalText(body, 'displayName', 30);
+    const comment = requiredText(body, 'comment', 1000);
+    const rating = body.rating;
+    if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+        throw new HttpError(400, 'ratingは1〜5の整数にしてください。');
+    }
+    const visitedAt = optionalText(body, 'visitedAt', 10);
+    if (visitedAt && (!isDate(visitedAt) || visitedAt > todayJst())) {
+        throw new HttpError(400, 'visitedAtは今日以前の日付（YYYY-MM-DD）にしてください。');
+    }
+    const text = `${displayName ?? ''}\n${comment}`;
+    if (hasPersonalInfo(text)) {
+        throw new HttpError(422, '電話番号やメールアドレスらしき文字列は投稿できません。');
+    }
+    if ((text.match(/https?:\/\/|www\./gi) ?? []).length > 2) {
+        throw new HttpError(400, 'URLは2個までです。');
+    }
+    const spot = await env.DB.prepare("SELECT id FROM spots WHERE id = ? AND status <> 'expired'")
+        .bind(spotId).first();
+    if (!spot)
+        throw new HttpError(404, '対象のスポットがありません。');
+    const hash = await ipHash(request, env);
+    await rateLimit(env, hash, 60, 10);
+    await env.DB.prepare(`INSERT INTO reviews (spot_id, display_name, rating, comment, visited_at, ip_hash, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(spotId, displayName, rating, comment, visitedAt, hash, new Date().toISOString()).run();
+    ctx.waitUntil(env.DB.prepare('DELETE FROM rate_limits WHERE last_post_at < ?')
+        .bind(Math.floor(Date.now() / 1000) - 172_800).run());
+    return json(env, accepted, 201);
+}
+async function listReviews(url, env) {
+    const spotId = url.searchParams.get('spotId') ?? '';
+    if (!ID_PATTERN.test(spotId))
+        throw new HttpError(400, 'spotIdを指定してください。');
+    const { limit, offset } = paging(url);
+    const where = "WHERE spot_id = ? AND status = 'approved'";
+    const summary = await env.DB.prepare(`SELECT COUNT(*) AS total, AVG(rating) AS averageRating FROM reviews ${where}`).bind(spotId).first();
+    const { results } = await env.DB.prepare(`SELECT id, spot_id AS spotId, display_name AS displayName, rating, comment,
+            visited_at AS visitedAt, created_at AS createdAt
+     FROM reviews ${where} ORDER BY id DESC LIMIT ? OFFSET ?`).bind(spotId, limit, offset).all();
+    return json(env, {
+        reviews: results,
+        total: summary?.total ?? 0,
+        averageRating: summary?.averageRating ?? null,
+    });
+}
+async function reportReview(id, request, env) {
+    const body = await readJson(request);
+    const reason = requiredText(body, 'reason', 500);
+    const review = await env.DB.prepare("SELECT id FROM reviews WHERE id = ? AND status = 'approved'")
+        .bind(id).first();
+    if (!review)
+        throw new HttpError(404, '対象の口コミがありません。');
+    const hash = await ipHash(request, env);
+    await rateLimit(env, `report:${hash}`, 30, 20);
+    await env.DB.prepare(`INSERT INTO reports (review_id, reason, ip_hash, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(review_id, ip_hash)
+     DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at`).bind(id, reason, hash, new Date().toISOString()).run();
+    return json(env, { ok: true }, 201);
+}
+async function listAdminReviews(url, env) {
+    const status = url.searchParams.get('status') ?? 'pending';
+    if (!REVIEW_STATUSES.includes(status))
+        throw new HttpError(400, 'statusが不正です。');
+    const { limit, offset } = paging(url);
+    const where = status === 'reported'
+        ? `WHERE r.status = 'approved' AND EXISTS (SELECT 1 FROM reports x WHERE x.review_id = r.id)`
+        : 'WHERE r.status = ?';
+    const values = status === 'reported' ? [] : [status];
+    const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM reviews r ${where}`)
+        .bind(...values).first();
+    const { results } = await env.DB.prepare(`SELECT r.id, r.spot_id AS spotId, s.name AS spotName, r.display_name AS displayName,
+            r.rating, r.comment, r.visited_at AS visitedAt, r.status, r.ai_check AS aiCheck,
+            r.created_at AS createdAt
+     FROM reviews r LEFT JOIN spots s ON s.id = r.spot_id
+     ${where} ORDER BY r.id ASC LIMIT ? OFFSET ?`).bind(...values, limit, offset).all();
+    const { results: reports } = await env.DB.prepare(`SELECT review_id AS reviewId, reason, created_at AS createdAt FROM reports
+     WHERE review_id IN (SELECT r.id FROM reviews r ${where} ORDER BY r.id ASC LIMIT ? OFFSET ?)
+     ORDER BY id`).bind(...values, limit, offset)
+        .all();
+    return json(env, {
+        reviews: results.map((review) => ({
+            ...review,
+            reports: reports.filter((r) => r.reviewId === review.id)
+                .map(({ reason, createdAt }) => ({ reason, createdAt })),
+        })),
+        total: count?.n ?? 0,
+    });
+}
+async function moderateReview(id, action, env) {
+    const rules = {
+        approve: { to: 'approved', from: "'pending','approved','rejected','hidden'" },
+        reject: { to: 'rejected', from: "'pending'" },
+        hide: { to: 'hidden', from: "'approved'" },
+    };
+    const rule = rules[action];
+    const result = await env.DB.prepare(`UPDATE reviews SET status = ? WHERE id = ? AND status IN (${rule.from})`).bind(rule.to, id).run();
+    if (result.meta.changes === 0) {
+        throw new HttpError(409, '口コミがないか、この操作ができない状態です。');
+    }
+    if (action === 'approve') {
+        await env.DB.prepare('DELETE FROM reports WHERE review_id = ?').bind(id).run();
+    }
+    return json(env, { ok: true, status: rule.to });
+}
+async function recordAiCheck(id, request, env) {
+    const body = await readJson(request);
+    const result = body.result;
+    if (result !== 'ok' && result !== 'warn' && result !== 'ng') {
+        throw new HttpError(400, "resultは 'ok'、'warn'、'ng' のいずれかです。");
+    }
+    if (typeof body.note !== 'string')
+        throw new HttpError(400, 'noteは文字列で指定してください。');
+    const note = optionalText(body, 'note', 500) ?? '';
+    if (hasPersonalInfo(note)) {
+        throw new HttpError(422, 'noteに電話番号やメールアドレスらしき文字列は含められません。');
+    }
+    const aiCheck = { result, note, checkedAt: new Date().toISOString() };
+    const updated = await env.DB.prepare('UPDATE reviews SET ai_check = ? WHERE id = ?')
+        .bind(JSON.stringify(aiCheck), id).run();
+    if (updated.meta.changes === 0)
+        throw new HttpError(404, '対象の口コミがありません。');
+    return json(env, { ok: true, aiCheck });
+}
+async function route(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
     const method = request.method;
@@ -334,6 +503,22 @@ async function route(request, env) {
                 throw new HttpError(404, 'スポットがありません。');
             return json(env, { ok: true });
         }
+        if (path === '/api/admin/reviews' && method === 'GET')
+            return listAdminReviews(url, env);
+        const review = /^\/api\/admin\/reviews\/(\d{1,15})\/(approve|reject|hide|ai-check)$/.exec(path);
+        if (review && method === 'POST') {
+            const id = Number(review[1]);
+            return review[2] === 'ai-check'
+                ? recordAiCheck(id, request, env)
+                : moderateReview(id, review[2], env);
+        }
+    }
+    else if (method === 'POST') {
+        if (path === '/api/reviews')
+            return createReview(request, env, ctx);
+        const report = /^\/api\/reviews\/(\d{1,15})\/report$/.exec(path);
+        if (report)
+            return reportReview(Number(report[1]), request, env);
     }
     else if (method === 'GET') {
         if (path === '/api/prefectures') {
@@ -344,6 +529,8 @@ async function route(request, env) {
             return listSpots(url, env);
         if (path === '/api/events')
             return listEvents(url, env);
+        if (path === '/api/reviews')
+            return listReviews(url, env);
         const target = /^\/api\/spots\/([A-Za-z0-9_-]{1,64})$/.exec(path);
         if (target) {
             const spot = await env.DB.prepare(`${SPOT_SELECT} WHERE id = ?`).bind(target[1]).first();
@@ -355,7 +542,7 @@ async function route(request, env) {
     throw new HttpError(404, 'APIが見つかりません。');
 }
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         if (!env.ALLOWED_ORIGIN) {
             return new Response('{"error":"ALLOWED_ORIGINが未設定です。"}', {
                 status: 500,
@@ -363,7 +550,7 @@ export default {
             });
         }
         try {
-            return await route(request, env);
+            return await route(request, env, ctx);
         }
         catch (error) {
             if (error instanceof HttpError)
