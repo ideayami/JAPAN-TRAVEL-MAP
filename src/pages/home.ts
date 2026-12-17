@@ -1,9 +1,10 @@
 /**
- * ホーム画面の描画。
- * 原案: Claude（2026-12-17）。
- * 未実装の機能は「準備中」と正直に表示する。
+ * ホーム画面（Phase 8で実機能に接続）。
+ * キーワード検索はAPI、都道府県・ジャンルはマップへ、特集は各ページへ。
  */
 import { PREFECTURES, REGIONS, SPOT_CATEGORIES } from '../types';
+import type { Spot } from '../types';
+import { el, findPrefecture, loadWithFallback, STATUS_LABELS } from './shared';
 
 const BUDGETS = [
   { limit: 1000, theme: '気軽なおでかけ' },
@@ -14,22 +15,15 @@ const BUDGETS = [
   { limit: 50000, theme: 'じっくり楽しむ旅' },
 ];
 
-const ROADMAP = [
-  { title: '予算別旅行プラン', text: '予算の根拠と確認日を表示する特集です。' },
-  { title: 'AI旅行コース', text: '希望に合わせた旅行コースの参考案です。' },
-  { title: '口コミ・投稿', text: '承認済みの投稿だけを公開する仕組みです。' },
+const FEATURES = [
+  { title: '全国観光マップ', text: '地図から都道府県を選んで観光地を探せます。', href: '#/map' },
+  { title: 'イベント', text: '公式情報で確認したイベントの一覧です。', href: '#/events' },
+  { title: 'ランキング', text: '都道府県・ジャンル別の掲載件数ランキングです。', href: '#/ranking' },
+  { title: '予算別旅行プラン', text: '予算から旅行プランの概算を作れます。', href: '#/budget' },
+  { title: 'AI旅行コース', text: '条件からAIへの指示文を作り、回答を保存できます。', href: '#/ai' },
+  { title: '口コミ', text: '承認済みの口コミを見たり、投稿したりできます。', href: '#/reviews' },
+  { title: 'マイリスト', text: 'お気に入り・行きたい・訪問済みを保存できます。', href: '#/mylist' },
 ];
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function section(id: string, title: string, lead: string): HTMLElement {
   const node = el('section', 'home-section');
@@ -38,95 +32,119 @@ function section(id: string, title: string, lead: string): HTMLElement {
   return node;
 }
 
+function linkChip(label: string, href: string, className: string): HTMLAnchorElement {
+  const a = el('a', className, label);
+  a.href = href;
+  return a;
+}
+
 export function renderHome(container: HTMLElement): void {
   const root = el('div', 'home-page');
 
-  // 検索や絞り込みは未実装。押した人に準備中であることを伝える
-  const notice = el('p', 'home-notice');
-  notice.setAttribute('role', 'status');
-  const announce = (label: string): void => {
-    notice.textContent = `「${label}」のスポット検索は準備中です。`;
-  };
-
-  const choice = (label: string, className: string): HTMLButtonElement => {
-    const button = el('button', className, label);
-    button.type = 'button';
-    button.addEventListener('click', () => announce(label));
-    return button;
-  };
-
-  // ヒーロー
+  // ヒーロー＋キーワード検索
   const hero = el('section', 'home-hero');
-  const search = el('div', 'home-search');
+  const search = el('form', 'home-search');
   const input = el('input', 'home-search-input');
   input.type = 'search';
-  input.disabled = true;
-  input.placeholder = '行き先やキーワード';
-  input.setAttribute('aria-label', 'キーワード検索（準備中）');
+  input.placeholder = '行き先やキーワード（例：浅草、温泉）';
+  input.setAttribute('aria-label', 'キーワード検索');
   const searchButton = el('button', 'button home-search-button', '検索');
-  searchButton.type = 'button';
-  searchButton.disabled = true;
+  searchButton.type = 'submit';
   search.append(input, searchButton);
+  const results = el('div', 'home-search-results');
+  const searchNote = el('p', 'home-search-note', '登録スポットから検索します。');
+
+  search.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const q = input.value.trim();
+    results.replaceChildren();
+    if (!q) {
+      searchNote.textContent = 'キーワードを入力してください。';
+      return;
+    }
+    searchNote.textContent = '検索中…';
+    try {
+      const result = await loadWithFallback(
+        `/api/spots?q=${encodeURIComponent(q)}&limit=50`, 'spots', 'sample-spots.json',
+      );
+      let spots = result.items as Spot[];
+      if (result.isSample) {
+        const lower = q.toLowerCase();
+        spots = spots.filter((s) =>
+          `${s.name} ${s.municipality} ${s.description}`.toLowerCase().includes(lower));
+      }
+      searchNote.textContent = spots.length === 0
+        ? `「${q}」に合うスポットは見つかりませんでした。`
+        : `「${q}」の検索結果：${spots.length}件`;
+      for (const spot of spots) {
+        const card = el('article', 'card home-result-card');
+        card.append(
+          el('h3', '', spot.name),
+          el('p', '', `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality}／${spot.category}／情報状態：${STATUS_LABELS[spot.status]}`),
+          el('p', '', spot.description),
+          linkChip('マップで見る', '#/map', 'home-chip'),
+        );
+        results.append(card);
+      }
+    } catch {
+      searchNote.textContent = '検索できませんでした。時間をおいて再度お試しください。';
+    }
+  });
 
   hero.append(
     el('h1', 'home-title', 'JAPAN TRAVEL MAP'),
     el('p', 'home-subtitle', '日本全国の、次に行きたい場所を見つけよう。'),
     search,
-    el('p', 'home-search-note', 'キーワード検索は準備中です。'),
+    searchNote,
+    results,
   );
 
-  // 地方・都道府県
-  const areas = section('home-regions', '地方・都道府県から探す', '行きたいエリアを選んでください。');
+  // 地方・都道府県（マップへ）
+  const areas = section('home-regions', '地方・都道府県から探す', '行きたいエリアを選ぶとマップが開きます。');
   const regionGrid = el('div', 'home-region-grid');
   for (const region of REGIONS) {
     const card = el('article', 'card home-region-card');
     const list = el('div', 'home-prefecture-list');
     for (const prefecture of PREFECTURES.filter((pref) => pref.region === region.id)) {
-      const button = choice(prefecture.name, 'home-chip');
-      button.dataset.prefectureCode = prefecture.code;
-      list.append(button);
+      list.append(linkChip(prefecture.name, '#/map', 'home-chip'));
     }
     card.append(el('h3', 'home-region-name', region.name), list);
     regionGrid.append(card);
   }
   areas.append(regionGrid);
 
-  // ジャンル
+  // ジャンル（マップへ）
   const categories = section('home-categories', 'ジャンルから探す', '旅の目的に合わせて選べます。');
   const categoryGrid = el('div', 'home-category-grid');
   for (const category of SPOT_CATEGORIES) {
-    categoryGrid.append(choice(category, 'home-category'));
+    categoryGrid.append(linkChip(category, '#/map', 'home-category'));
   }
   categories.append(categoryGrid);
 
-  // 予算別
-  const budgets = section(
-    'home-budget',
-    '予算別特集',
-    '予算ごとの特集は準備中です。掲載時は、金額の根拠と確認日を表示する予定です。',
-  );
+  // 予算別（予算ページへ）
+  const budgets = section('home-budget', '予算別プラン', '予算を選ぶと、概算プランを作れるページが開きます。');
   const budgetGrid = el('div', 'home-card-grid');
   for (const { limit, theme } of BUDGETS) {
     const card = el('article', 'card home-budget-card');
     card.append(
       el('h3', 'home-budget-price', `${limit.toLocaleString('ja-JP')}円以内`),
       el('p', '', theme),
-      el('span', 'home-badge', '準備中'),
+      linkChip('プランを作る', '#/budget', 'home-chip'),
     );
     budgetGrid.append(card);
   }
   budgets.append(budgetGrid);
 
-  // 今後の機能
-  const roadmap = section('home-roadmap', '今後の機能', '次の機能はまだ利用できません。');
-  const roadmapGrid = el('div', 'home-card-grid');
-  for (const { title, text } of ROADMAP) {
+  // 機能一覧
+  const features = section('home-features', 'できること', 'すべての機能が無料で使えます。');
+  const featureGrid = el('div', 'home-card-grid');
+  for (const { title, text, href } of FEATURES) {
     const card = el('article', 'card');
-    card.append(el('span', 'home-badge', '準備中'), el('h3', '', title), el('p', '', text));
-    roadmapGrid.append(card);
+    card.append(el('h3', '', title), el('p', '', text), linkChip('開く', href, 'home-chip'));
+    featureGrid.append(card);
   }
-  roadmap.append(roadmapGrid);
+  features.append(featureGrid);
 
-  root.append(hero, areas, categories, budgets, roadmap, notice);
+  root.append(hero, areas, categories, budgets, features);
   container.replaceChildren(root);
 }
