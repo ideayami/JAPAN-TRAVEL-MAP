@@ -393,6 +393,10 @@ export function renderBudget(container: HTMLElement): void {
     }
   });
 
+  const amountParam = new URLSearchParams(location.hash.split('?')[1] ?? '').get('amount');
+  if (amountParam && [...preset.options].some((o) => o.value === amountParam)) {
+    preset.value = amountParam;
+  }
   root.append(el('h2', '', '予算別旅行プラン'), form, message, results, saved);
   container.replaceChildren(root);
   renderSaved();
