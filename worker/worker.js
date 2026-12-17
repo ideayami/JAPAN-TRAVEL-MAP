@@ -247,7 +247,7 @@ function paging(url) {
         }
         return value;
     };
-    return { limit: read('limit', 50, 1, 100), offset: read('offset', 0, 0, 100_000) };
+    return { limit: read('limit', 50, 1, 1000), offset: read('offset', 0, 0, 100_000) };
 }
 function prefectureParam(url) {
     const value = url.searchParams.get('prefecture');
@@ -565,6 +565,12 @@ async function route(request, env, ctx) {
         if (path === '/api/prefectures') {
             const { results } = await env.DB.prepare('SELECT code, name, region, latitude, longitude FROM prefectures ORDER BY code').all();
             return json(env, { prefectures: results });
+        }
+        if (path === '/api/stats') {
+            const byPref = await env.DB.prepare("SELECT prefecture_code AS code, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY prefecture_code").all();
+            const byCat = await env.DB.prepare("SELECT category, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY category").all();
+            const totalRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM spots WHERE status <> 'expired'").first();
+            return json(env, { total: totalRow?.n ?? 0, byPrefecture: byPref.results, byCategory: byCat.results });
         }
         if (path === '/api/spots')
             return listSpots(url, env);
