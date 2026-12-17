@@ -198,3 +198,68 @@ a { color: var(--color-primary); }
   .home-chip,
   .home-category { transition: none; }
 }
+
+/* 全国観光マップ */
+.map-title { margin: 8px 0 16px; color: var(--color-primary-dark); }
+.map-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.map-control { display: flex; align-items: center; gap: 8px; }
+.map-select {
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.map-layout { display: flex; align-items: flex-start; gap: 16px; }
+.map-figure { flex: 1.7; min-width: 0; }
+.map-panel { flex: 1; min-width: 0; }
+.map-svg { display: block; width: 100%; height: auto; background: #f0f9ff; border-radius: 8px; }
+.map-inset { fill: none; stroke: var(--color-muted); stroke-dasharray: 6 4; }
+.map-inset-label { fill: var(--color-muted); font-size: 20px; }
+.map-area {
+  fill: #d9f0e3;
+  stroke: #5b8a72;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.map-area:hover { fill: #b7e3cb; }
+.map-area.map-selected { fill: #fdba74; stroke: #c2410c; stroke-width: 1.8; }
+.map-area:focus-visible { outline: none; stroke: var(--color-primary); stroke-width: 3; }
+.map-pin { fill: var(--color-primary); stroke: #ffffff; stroke-width: 3; cursor: pointer; }
+.map-pin-selected { fill: #dc2626; }
+.map-pin:focus-visible { outline: none; stroke: #0f172a; }
+.map-detail { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+.map-detail[hidden] { display: none; }
+.map-detail-name { margin: 0; color: var(--color-primary-dark); }
+.map-info { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 0.9rem; }
+.map-info dt { font-weight: 700; }
+.map-info dd { margin: 0; overflow-wrap: anywhere; }
+.map-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.map-list-title { margin: 0 0 8px; font-size: 1.05rem; }
+.map-list { max-height: 480px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.map-list-button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.map-list-button[aria-pressed='true'] { border-color: var(--color-primary); background: #f0f9ff; }
+.map-list-name { font-weight: 700; }
+.map-list-meta,
+.map-note { font-size: 0.8rem; color: var(--color-muted); }
+.map-error { padding: 12px; color: #991b1b; background: #fee2e2; border-radius: 8px; }
+
+@media (max-width: 800px) {
+  .map-layout { flex-direction: column; align-items: stretch; }
+  .map-figure.card { padding: 8px; }
+  .map-list { max-height: none; }
+}
