@@ -316,8 +316,11 @@ async function listSpots(url: URL, env: Env): Promise<Response> {
       OR instr(lower(description), lower(?)) > 0)`);
     values.push(q, q, q);
   }
+  const order = url.searchParams.get('sample') === '1'
+    ? 'RANDOM()'
+    : 'prefecture_code, name, id';
   const { results, total } = await search(
-    env, url, SPOT_SELECT, 'spots', where, values, 'prefecture_code, name, id',
+    env, url, SPOT_SELECT, 'spots', where, values, order,
   );
   return json(env, { spots: results, total });
 }
