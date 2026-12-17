@@ -382,3 +382,56 @@ a { color: var(--color-primary); }
   .budget-table td { display: block; padding: 0; border: 0; }
   .budget-amount { white-space: normal; }
 }
+
+/* AI旅行コース */
+.ai-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.ai-field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.ai-input,
+.ai-textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.ai-textarea { resize: vertical; font-weight: 400; }
+.ai-interests {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.ai-check { display: flex; align-items: center; gap: 4px; }
+.ai-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ai-button { margin-top: 8px; }
+.ai-message { color: var(--color-muted); }
+.ai-box,
+.ai-result,
+.ai-saved { margin: 16px 0; }
+.ai-box[hidden] { display: none; }
+.ai-badge {
+  display: inline-block;
+  padding: 2px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5b21b6;
+  background: #ede9fe;
+  border-radius: 999px;
+}
+.ai-note { font-size: 0.85rem; color: var(--color-muted); }
+.ai-plan { overflow-wrap: anywhere; }
+.ai-plan h4 {
+  margin: 20px 0 8px;
+  padding-left: 10px;
+  color: var(--color-primary-dark);
+  border-left: 4px solid var(--color-accent);
+}
+.ai-plan li { margin-bottom: 4px; }
+
+@media (max-width: 600px) {
+  .ai-actions { flex-direction: column; }
+}
