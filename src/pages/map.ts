@@ -100,7 +100,7 @@ const API_BASE = 'https://japan-travel-map-api.ideayami1021-292.workers.dev';
 /** 検索APIからスポットを取得。失敗したらサンプルJSONに切り替える */
 async function fetchSpots(): Promise<unknown> {
   try {
-    const response = await fetch(`${API_BASE}/api/spots?limit=100`, {
+    const response = await fetch(`${API_BASE}/api/spots?limit=1000`, {
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
