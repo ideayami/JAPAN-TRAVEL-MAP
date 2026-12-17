@@ -287,7 +287,10 @@ async function listSpots(url, env) {
       OR instr(lower(description), lower(?)) > 0)`);
         values.push(q, q, q);
     }
-    const { results, total } = await search(env, url, SPOT_SELECT, 'spots', where, values, 'prefecture_code, name, id');
+    const order = url.searchParams.get('sample') === '1'
+        ? 'RANDOM()'
+        : 'prefecture_code, name, id';
+    const { results, total } = await search(env, url, SPOT_SELECT, 'spots', where, values, order);
     return json(env, { spots: results, total });
 }
 async function listEvents(url, env) {
