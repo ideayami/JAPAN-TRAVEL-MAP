@@ -60,6 +60,11 @@ export function renderAbout(container: HTMLElement): void {
   root.append(
     statuses,
     map,
+    block('観光スポットデータの出典', [
+      '観光スポットの多くは OpenStreetMap（© OpenStreetMap contributors、ODbLライセンス）の登録情報をもとにしています。',
+      '営業時間・料金は、OpenStreetMapに登録がある場合にその値を表示し、登録がない場合は「未確認」と表示します。',
+      '情報状態が「コミュニティ情報」のスポットは、公式確認をしていません。訪問前に公式情報を確認してください。',
+    ]),
     block('口コミの投稿ルールと承認制', [
       '個人情報、誹謗中傷、虚偽の内容、宣伝などのスパムは投稿できません。',
       '投稿は「確認待ち」となり、管理者が承認したものだけを公開します。',
