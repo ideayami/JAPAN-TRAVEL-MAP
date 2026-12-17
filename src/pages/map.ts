@@ -1,0 +1,361 @@
+/**
+ * 全国観光マップ画面。
+ * 原案: Claude（2026-12-17）。南西諸島は左上の別枠に描く。
+ */
+import { PREFECTURES, SPOT_CATEGORIES } from '../types';
+import type { Spot, SpotStatus } from '../types';
+
+interface PrefectureFeature {
+  properties: { areaCode: string; areaName: string };
+  geometry:
+    | { type: 'Polygon'; coordinates: number[][][] }
+    | { type: 'MultiPolygon'; coordinates: number[][][][] };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const K = Math.cos((37 * Math.PI) / 180);
+
+// 本土は経度129〜146・緯度31〜45.5。それより南は左上の別枠に描く。
+const MAIN = { lon: 129, lat: 45.5, scale: 60, x: 30, y: 30 };
+const INSET = { lon: 122.9, lat: 31, scale: 40, x: 20, y: 20 };
+
+const VIEW_WIDTH = 875;
+const VIEW_HEIGHT = 930;
+
+const STATUS_LABELS: Record<SpotStatus, string> = {
+  official: '公式情報',
+  verified: '確認済み',
+  community: '利用者投稿',
+  estimated: '推定',
+  unverified: '未確認',
+  expired: '情報が古い可能性あり',
+};
+
+function el<T extends keyof HTMLElementTagNameMap>(
+  tag: T,
+  className = '',
+  text?: string,
+): HTMLElementTagNameMap[T] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function svgEl<T extends keyof SVGElementTagNameMap>(
+  tag: T,
+  attributes: Record<string, string | number> = {},
+): SVGElementTagNameMap[T] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  return node;
+}
+
+function project(lon: number, lat: number, south = lat < MAIN.lat - 14.5): [number, number] {
+  const frame = south ? INSET : MAIN;
+  return [
+    frame.x + (lon - frame.lon) * K * frame.scale,
+    frame.y + (frame.lat - lat) * frame.scale,
+  ];
+}
+
+function isDrawable(lon: number, lat: number): boolean {
+  return lat >= 31
+    ? lon >= 128 && lon <= 146.5 && lat <= 46
+    : lon >= 122.5 && lon <= 131.5 && lat >= 23.5;
+}
+
+function featurePath(feature: PrefectureFeature): string {
+  const { geometry } = feature;
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  let d = '';
+  for (const polygon of polygons) {
+    const outer = polygon[0] ?? [];
+    if (outer.length === 0) continue;
+    const lon = outer.reduce((sum, c) => sum + (c[0] ?? 0), 0) / outer.length;
+    const lat = outer.reduce((sum, c) => sum + (c[1] ?? 0), 0) / outer.length;
+    if (!isDrawable(lon, lat)) continue;
+    for (const ring of polygon) {
+      const points = ring.map(([x = 0, y = 0]) =>
+        project(x, y, lat < 31).map((v) => v.toFixed(1)).join(','));
+      if (points.length >= 3) d += `M${points.join('L')}Z`;
+    }
+  }
+  return d;
+}
+
+function hasPosition(spot: Spot): spot is Spot & { latitude: number; longitude: number } {
+  return Number.isFinite(spot.latitude) && Number.isFinite(spot.longitude);
+}
+
+function isSpot(value: unknown): value is Spot {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Record<string, unknown>;
+  return ['id', 'name', 'category', 'prefectureCode', 'municipality', 'description', 'status']
+    .every((key) => typeof s[key] === 'string');
+}
+
+async function fetchJson(path: string): Promise<unknown> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, {
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+function externalLink(value: string | null, text: string): HTMLElement | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    const link = el('a', 'map-link', text);
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  } catch {
+    return null;
+  }
+}
+
+function activate(node: SVGElement, label: string, action: () => void): void {
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('role', 'button');
+  node.setAttribute('aria-label', label);
+  const title = svgEl('title');
+  title.textContent = label;
+  node.append(title);
+  node.addEventListener('click', action);
+  node.addEventListener('keydown', (event) => {
+    const key = (event as KeyboardEvent).key;
+    if (key !== 'Enter' && key !== ' ') return;
+    event.preventDefault();
+    action();
+  });
+}
+
+export function renderMap(container: HTMLElement): void {
+  const root = el('section', 'map-page');
+  const loading = el('p', 'map-message', '読み込み中…');
+  root.append(el('h2', 'map-title', '全国観光マップ'), loading);
+  container.replaceChildren(root);
+  void load(root, loading);
+}
+
+async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
+  const [geoResult, spotResult] = await Promise.allSettled([
+    fetchJson('data/geography/prefectures.geojson'),
+    fetchJson('data/sample-spots.json'),
+  ]);
+  loading.remove();
+
+  const showError = (text: string): void => {
+    const error = el('p', 'map-error', text);
+    error.setAttribute('role', 'alert');
+    root.append(error);
+  };
+
+  let features: PrefectureFeature[] = [];
+  const geo = geoResult.status === 'fulfilled'
+    ? geoResult.value as { features?: PrefectureFeature[] } | null
+    : null;
+  if (Array.isArray(geo?.features)) features = geo.features;
+  else showError('地図データを読み込めませんでした。');
+
+  let spots: Spot[] = [];
+  const raw = spotResult.status === 'fulfilled' ? spotResult.value : null;
+  const spotsLoaded = Array.isArray(raw);
+  if (Array.isArray(raw)) {
+    spots = raw.filter(isSpot);
+    if (spots.length < raw.length) {
+      showError(`形式が正しくないスポット${raw.length - spots.length}件は表示していません。`);
+    }
+  } else {
+    showError('スポットデータを読み込めませんでした。');
+  }
+
+  let prefectureCode = '';
+  let category = '';
+  let selectedId = '';
+
+  const prefectureSelect = el('select', 'map-select');
+  const categorySelect = el('select', 'map-select');
+  const addOption = (select: HTMLSelectElement, value: string, text: string): void => {
+    const option = el('option', '', text);
+    option.value = value;
+    select.append(option);
+  };
+  addOption(prefectureSelect, '', '全国');
+  PREFECTURES.forEach((p) => addOption(prefectureSelect, p.code, p.name));
+  addOption(categorySelect, '', '全ジャンル');
+  SPOT_CATEGORIES.forEach((c) => addOption(categorySelect, c, c));
+
+  const controls = el('div', 'map-controls');
+  for (const [text, select] of [['都道府県', prefectureSelect], ['ジャンル', categorySelect]] as const) {
+    const label = el('label', 'map-control');
+    label.append(el('span', '', text), select);
+    controls.append(label);
+  }
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
+    class: 'map-svg',
+    role: 'group',
+    'aria-label': '日本の観光マップ',
+  });
+  svg.append(svgEl('rect', { x: 10, y: 10, width: 290, height: 300, class: 'map-inset' }));
+  const insetLabel = svgEl('text', { x: 20, y: 34, class: 'map-inset-label' });
+  insetLabel.textContent = '南西諸島';
+  svg.append(insetLabel);
+
+  const areas = new Map<string, SVGPathElement>();
+  const pinLayer = svgEl('g');
+
+  const detail = el('article', 'map-detail');
+  detail.setAttribute('aria-live', 'polite');
+  const heading = el('h3', 'map-list-title');
+  const list = el('ul', 'map-list');
+
+  const visibleSpots = (): Spot[] => spots.filter((s) => !category || s.category === category);
+
+  const renderDetail = (spot: Spot | undefined): void => {
+    detail.replaceChildren();
+    detail.hidden = !spot;
+    if (!spot) return;
+
+    const info = el('dl', 'map-info');
+    const add = (term: string, text: string): void => {
+      info.append(el('dt', '', term), el('dd', '', text));
+    };
+    const prefecture = PREFECTURES.find((p) => p.code === spot.prefectureCode)?.name ?? '';
+    add('カテゴリ', spot.category);
+    add('所在地', spot.address || `${prefecture}${spot.municipality}`);
+    add('営業時間', spot.openingHours ?? '未確認');
+    add('定休日', spot.holiday ?? '未確認');
+    add('料金', spot.price ?? '未確認');
+    add('情報状態', STATUS_LABELS[spot.status] ?? '未確認');
+    add('確認日', spot.verifiedAt ?? '未確認');
+
+    detail.append(
+      el('h3', 'map-detail-name', spot.name),
+      el('p', '', spot.description),
+      info,
+    );
+    const links = [
+      externalLink(spot.officialUrl, '公式サイト'),
+      externalLink(spot.sourceUrl, '情報の出典'),
+    ].filter((link): link is HTMLElement => link !== null);
+    if (links.length > 0) {
+      const row = el('p', 'map-links');
+      row.append(...links);
+      detail.append(row);
+    } else {
+      detail.append(el('p', 'map-note', '公式サイト・出典は未登録です。'));
+    }
+    if (!hasPosition(spot)) {
+      detail.append(el('p', 'map-note', '位置が未確認のため、地図には表示していません。'));
+    }
+    detail.append(el('p', 'map-note', '訪問前に最新の情報を確認してください。'));
+  };
+
+  const update = (): void => {
+    const filtered = visibleSpots();
+    const inArea = filtered.filter((s) => !prefectureCode || s.prefectureCode === prefectureCode);
+    if (!inArea.some((s) => s.id === selectedId)) selectedId = '';
+
+    prefectureSelect.value = prefectureCode;
+    for (const [code, path] of areas) {
+      const selected = code === prefectureCode;
+      path.classList.toggle('map-selected', selected);
+      path.setAttribute('aria-pressed', String(selected));
+    }
+
+    const focusedId = pinLayer.contains(document.activeElement)
+      ? document.activeElement?.getAttribute('data-id')
+      : null;
+    pinLayer.replaceChildren();
+    const ordered = [...filtered].sort(
+      (a, b) => Number(a.id === selectedId) - Number(b.id === selectedId),
+    );
+    for (const spot of ordered) {
+      if (!hasPosition(spot) || !isDrawable(spot.longitude, spot.latitude)) continue;
+      const [cx, cy] = project(spot.longitude, spot.latitude, spot.latitude < 31);
+      const selected = spot.id === selectedId;
+      const pin = svgEl('circle', {
+        cx, cy, r: selected ? 13 : 9,
+        class: selected ? 'map-pin map-pin-selected' : 'map-pin',
+        'data-id': spot.id,
+      });
+      activate(pin, spot.name, () => selectSpot(spot));
+      pinLayer.append(pin);
+      if (spot.id === focusedId) pin.focus();
+    }
+
+    const areaName = PREFECTURES.find((p) => p.code === prefectureCode)?.name ?? '全国';
+    heading.textContent = `${areaName}のスポット（${spotsLoaded ? `${inArea.length}件` : '取得失敗'}）`;
+    list.replaceChildren(...inArea.map((spot) => {
+      const button = el('button', 'map-list-button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(spot.id === selectedId));
+      button.append(
+        el('span', 'map-list-name', spot.name),
+        el('span', 'map-list-meta', `${spot.category}・${spot.municipality}`),
+      );
+      button.addEventListener('click', () => selectSpot(spot));
+      const item = el('li');
+      item.append(button);
+      return item;
+    }));
+    if (spotsLoaded && inArea.length === 0) {
+      list.append(el('li', 'map-note', '条件に合うスポットはまだ登録されていません。'));
+    }
+    renderDetail(inArea.find((s) => s.id === selectedId));
+  };
+
+  const selectSpot = (spot: Spot): void => {
+    const fromList = list.contains(document.activeElement);
+    selectedId = spot.id;
+    prefectureCode = spot.prefectureCode;
+    update();
+    if (fromList) list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    detail.scrollIntoView({ block: 'nearest' });
+  };
+
+  const selectPrefecture = (code: string): void => {
+    prefectureCode = code;
+    selectedId = '';
+    update();
+  };
+
+  for (const feature of features) {
+    const code = feature.properties.areaCode.slice(0, 2);
+    const path = svgEl('path', {
+      d: featurePath(feature), class: 'map-area', 'fill-rule': 'evenodd',
+    });
+    activate(path, feature.properties.areaName, () => selectPrefecture(code));
+    areas.set(code, path);
+    svg.append(path);
+  }
+  svg.append(pinLayer);
+
+  prefectureSelect.addEventListener('change', () => selectPrefecture(prefectureSelect.value));
+  categorySelect.addEventListener('change', () => {
+    category = categorySelect.value;
+    update();
+  });
+
+  const figure = el('div', 'map-figure card');
+  if (features.length > 0) {
+    figure.append(
+      svg,
+      el('p', 'map-note', '地図：国土数値情報（行政区域データ）（国土交通省）を加工して作成。一部の離島は省略しています。'),
+    );
+  }
+  const panel = el('div', 'map-panel card');
+  panel.append(detail, heading, list);
+  const layout = el('div', 'map-layout');
+  if (features.length > 0) layout.append(figure);
+  layout.append(panel);
+  root.append(controls, layout);
+  update();
+}
