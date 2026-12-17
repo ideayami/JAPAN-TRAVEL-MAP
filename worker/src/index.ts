@@ -14,6 +14,7 @@ interface Env {
   ALLOWED_ORIGIN: string;
   ADMIN_TOKEN: string;
   IP_HASH_SALT: string;
+  IMPORT_SECRET?: string;
 }
 interface Context { waitUntil(promise: Promise<unknown>): void }
 type Body = Record<string, unknown>;
@@ -83,7 +84,7 @@ async function requireAdmin(request: Request, env: Env): Promise<void> {
 
 async function readJson(request: Request): Promise<Body> {
   const text = await request.text();
-  if (text.length > 20_000) throw new HttpError(413, '送信内容が大きすぎます。');
+  if (text.length > 2_000_000) throw new HttpError(413, '送信内容が大きすぎます。');
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -536,6 +537,44 @@ async function recordAiCheck(id: number, request: Request, env: Env): Promise<Re
   return json(env, { ok: true, aiCheck });
 }
 
+
+/* ---------- 一括インポート（運用用、IMPORT_SECRET必須） ---------- */
+async function importSpots(request: Request, env: Env): Promise<Response> {
+  if (!env.IMPORT_SECRET || request.headers.get('X-Import-Secret') !== env.IMPORT_SECRET) {
+    throw new HttpError(401, '認証できません。');
+  }
+  const body = await readJson(request);
+  const spots = body.spots;
+  if (!Array.isArray(spots) || spots.length === 0 || spots.length > 1000) {
+    throw new HttpError(400, 'spotsは1〜1000件の配列にしてください。');
+  }
+  let saved = 0;
+  for (const item of spots) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const b = item as Body;
+    try {
+      const common = commonFields(b);
+      const category = requiredText(b, 'category', 20);
+      if (!CATEGORIES.includes(category)) continue;
+      await upsert(env, 'spots', {
+        id: common.id, name: common.name, category,
+        prefecture_code: common.prefectureCode, municipality: common.municipality,
+        address: optionalText(b, 'address', 200),
+        latitude: coordinate(b, 'latitude', 20, 46),
+        longitude: coordinate(b, 'longitude', 122, 154),
+        description: requiredText(b, 'description', 2000),
+        opening_hours: optionalText(b, 'openingHours', 200),
+        holiday: optionalText(b, 'holiday', 200),
+        price: common.price, official_url: common.officialUrl,
+        source_url: common.sourceUrl, verified_at: common.verifiedAt,
+        status: common.status,
+      });
+      saved++;
+    } catch { /* 不正な行はスキップ */ }
+  }
+  return json(env, { ok: true, saved });
+}
+
 async function route(request: Request, env: Env, ctx: Context): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '');
@@ -565,6 +604,7 @@ async function route(request: Request, env: Env, ctx: Context): Promise<Response
         : moderateReview(id, review[2]!, env);
     }
   } else if (method === 'POST') {
+    if (path === '/api/import/spots') return importSpots(request, env);
     if (path === '/api/reviews') return createReview(request, env, ctx);
     const report = /^\/api\/reviews\/(\d{1,15})\/report$/.exec(path);
     if (report) return reportReview(Number(report[1]), request, env);
