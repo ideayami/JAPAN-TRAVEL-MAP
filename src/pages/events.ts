@@ -82,8 +82,16 @@ function createCard(event: EventItem): HTMLElement {
   const place = [findPrefecture(event.prefectureCode)?.name, event.municipality, event.venue]
     .filter(Boolean)
     .join(' ');
+  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  const startDay = event.startAt?.slice(0, 10) ?? '';
+  const endDay = event.endAt?.slice(0, 10) ?? startDay;
+  const badge = startDay && startDay <= today && today <= endDay
+    ? '開催中'
+    : startDay > today
+      ? '開催予定'
+      : '';
   card.append(
-    el('h3', 'events-name', event.name),
+    el('h3', 'events-name', badge ? `【${badge}】${event.name}` : event.name),
     el('p', 'events-period', formatPeriod(event)),
     el('p', '', place),
     el('p', 'events-meta', `カテゴリ: ${event.category}`),
