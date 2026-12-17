@@ -95,6 +95,23 @@ function isSpot(value: unknown): value is Spot {
     .every((key) => typeof s[key] === 'string');
 }
 
+const API_BASE = 'https://japan-travel-map-api.ideayami1021-292.workers.dev';
+
+/** 検索APIからスポットを取得。失敗したらサンプルJSONに切り替える */
+async function fetchSpots(): Promise<unknown> {
+  try {
+    const response = await fetch(`${API_BASE}/api/spots?limit=100`, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = (await response.json()) as { spots?: unknown };
+    if (Array.isArray(data.spots)) return data.spots;
+    throw new Error('形式が不正です');
+  } catch {
+    return fetchJson('data/sample-spots.json');
+  }
+}
+
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(`${import.meta.env.BASE_URL}${path}`, {
     signal: AbortSignal.timeout(30_000),
@@ -145,7 +162,7 @@ export function renderMap(container: HTMLElement): void {
 async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   const [geoResult, spotResult] = await Promise.allSettled([
     fetchJson('data/geography/prefectures.geojson'),
-    fetchJson('data/sample-spots.json'),
+    fetchSpots(),
   ]);
   loading.remove();
 
@@ -164,6 +181,7 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
 
   let spots: Spot[] = [];
   const raw = spotResult.status === 'fulfilled' ? spotResult.value : null;
+  // raw はAPIまたはサンプルJSON由来の配列
   const spotsLoaded = Array.isArray(raw);
   if (Array.isArray(raw)) {
     spots = raw.filter(isSpot);
