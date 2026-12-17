@@ -39,8 +39,29 @@ app.innerHTML = `
 
 const root = document.querySelector<HTMLDivElement>('#page-root');
 
+const PAGE_TITLES: Array<[string, string]> = [
+  ['#/map', '全国観光マップ'],
+  ['#/events', 'イベント'],
+  ['#/ranking', 'ランキング'],
+  ['#/budget', '予算別プラン'],
+  ['#/ai', 'AI旅行コース'],
+  ['#/reviews', '口コミ'],
+  ['#/mylist', 'マイリスト'],
+  ['#/about', '情報・運営方針'],
+];
+
 function route(): void {
   if (!root) return;
+  const page = PAGE_TITLES.find(([prefix]) => location.hash.startsWith(prefix));
+  document.title = page
+    ? `${page[1]} | JAPAN TRAVEL MAP`
+    : 'JAPAN TRAVEL MAP | 日本全国お出かけ・観光情報';
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.site-nav a')) {
+    const href = link.getAttribute('href') ?? '';
+    const active = page ? href === page[0] : href === '#/';
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   if (location.hash.startsWith('#/map')) {
     renderMap(root);
   } else if (location.hash.startsWith('#/events')) {

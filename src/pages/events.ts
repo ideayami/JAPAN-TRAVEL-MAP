@@ -82,13 +82,19 @@ function createCard(event: EventItem): HTMLElement {
   const place = [findPrefecture(event.prefectureCode)?.name, event.municipality, event.venue]
     .filter(Boolean)
     .join(' ');
-  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  const today = todayInJapan();
   const startDay = event.startAt?.slice(0, 10) ?? '';
   const endDay = event.endAt?.slice(0, 10) ?? startDay;
+  const daysBetween = (a: string, b: string) =>
+    Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
   const badge = startDay && startDay <= today && today <= endDay
-    ? '開催中'
+    ? endDay === today
+      ? '開催中・本日まで'
+      : `開催中・あと${daysBetween(today, endDay)}日`
     : startDay > today
-      ? '開催予定'
+      ? daysBetween(today, startDay) === 1
+        ? '明日から'
+        : `あと${daysBetween(today, startDay)}日で開始`
       : '';
   card.append(
     el('h3', 'events-name', badge ? `【${badge}】${event.name}` : event.name),
@@ -150,7 +156,15 @@ export function renderEvents(container: HTMLElement): void {
       const valid = items.filter(isEventItem);
       const events = valid
         .filter((e) => (e.endAt ?? e.startAt).slice(0, 10) >= today)
-        .sort((a, b) => a.startAt.localeCompare(b.startAt));
+        .sort((a, b) => {
+          // 開催中を先に（終了が近い順）、次に開催予定（開始が近い順）
+          const aOngoing = a.startAt.slice(0, 10) <= today;
+          const bOngoing = b.startAt.slice(0, 10) <= today;
+          if (aOngoing !== bOngoing) return aOngoing ? -1 : 1;
+          return aOngoing
+            ? (a.endAt ?? a.startAt).localeCompare(b.endAt ?? b.startAt)
+            : a.startAt.localeCompare(b.startAt);
+        });
       status.remove();
       show(events, isSample, items.length - valid.length);
     } catch {

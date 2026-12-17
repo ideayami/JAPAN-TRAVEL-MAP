@@ -73,15 +73,19 @@ export function renderHome(container: HTMLElement): void {
         spots = spots.filter((s) =>
           `${s.name} ${s.municipality} ${s.description}`.toLowerCase().includes(lower));
       }
+      const total = result.isSample ? spots.length : result.total;
       searchNote.textContent = spots.length === 0
-        ? `「${q}」に合うスポットは見つかりませんでした。`
-        : `「${q}」の検索結果：${spots.length}件`;
+        ? `「${q}」に合うスポットは見つかりませんでした。別の言葉や都道府県名でもお試しください。`
+        : total > spots.length
+          ? `「${q}」の検索結果：全${total.toLocaleString('ja-JP')}件中 ${spots.length}件を表示（絞り込むには言葉を追加してください）`
+          : `「${q}」の検索結果：${spots.length}件`;
       for (const spot of spots) {
         const card = el('article', 'card home-result-card');
         card.append(
           el('h3', '', spot.name),
           el('p', '', `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality === findPrefecture(spot.prefectureCode)?.name ? '' : spot.municipality}／${spot.category}／情報状態：${STATUS_LABELS[spot.status]}`),
           el('p', '', spot.description),
+          el('p', 'home-search-meta', `営業時間：${spot.openingHours || '未確認'}／料金：${spot.price || '未確認'}`),
           linkChip('マップで見る', `#/map?pref=${spot.prefectureCode}`, 'home-chip'),
         );
         results.append(card);
