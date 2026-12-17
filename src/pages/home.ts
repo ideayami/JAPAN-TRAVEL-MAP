@@ -80,7 +80,7 @@ export function renderHome(container: HTMLElement): void {
         const card = el('article', 'card home-result-card');
         card.append(
           el('h3', '', spot.name),
-          el('p', '', `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality}／${spot.category}／情報状態：${STATUS_LABELS[spot.status]}`),
+          el('p', '', `${findPrefecture(spot.prefectureCode)?.name ?? ''}${spot.municipality === findPrefecture(spot.prefectureCode)?.name ? '' : spot.municipality}／${spot.category}／情報状態：${STATUS_LABELS[spot.status]}`),
           el('p', '', spot.description),
           linkChip('マップで見る', '#/map', 'home-chip'),
         );
@@ -106,7 +106,7 @@ export function renderHome(container: HTMLElement): void {
     const card = el('article', 'card home-region-card');
     const list = el('div', 'home-prefecture-list');
     for (const prefecture of PREFECTURES.filter((pref) => pref.region === region.id)) {
-      list.append(linkChip(prefecture.name, '#/map', 'home-chip'));
+      list.append(linkChip(prefecture.name, `#/map?pref=${prefecture.code}`, 'home-chip'));
     }
     card.append(el('h3', 'home-region-name', region.name), list);
     regionGrid.append(card);
@@ -117,7 +117,7 @@ export function renderHome(container: HTMLElement): void {
   const categories = section('home-categories', 'ジャンルから探す', '旅の目的に合わせて選べます。');
   const categoryGrid = el('div', 'home-category-grid');
   for (const category of SPOT_CATEGORIES) {
-    categoryGrid.append(linkChip(category, '#/map', 'home-category'));
+    categoryGrid.append(linkChip(category, `#/map?cat=${encodeURIComponent(category)}`, 'home-category'));
   }
   categories.append(categoryGrid);
 
@@ -129,7 +129,7 @@ export function renderHome(container: HTMLElement): void {
     card.append(
       el('h3', 'home-budget-price', `${limit.toLocaleString('ja-JP')}円以内`),
       el('p', '', theme),
-      linkChip('プランを作る', '#/budget', 'home-chip'),
+      linkChip('プランを作る', `#/budget?amount=${limit}`, 'home-chip'),
     );
     budgetGrid.append(card);
   }
