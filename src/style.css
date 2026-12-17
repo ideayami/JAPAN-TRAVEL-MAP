@@ -324,3 +324,61 @@ a { color: var(--color-primary); }
 @media (max-width: 640px) {
   .events-filters { grid-template-columns: 1fr; }
 }
+
+/* 予算別旅行プラン */
+.budget-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.budget-field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.budget-field[hidden] { display: none; }
+.budget-input {
+  min-width: 0;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.budget-interests {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.budget-check { display: flex; align-items: center; gap: 4px; }
+.budget-form > .budget-button { grid-column: 1 / -1; justify-self: center; }
+.budget-message { color: var(--color-muted); }
+.budget-result { margin: 16px 0; }
+.budget-result-title { margin: 0; color: var(--color-primary-dark); }
+.budget-verdict { padding: 10px 14px; font-weight: 700; border-radius: 8px; }
+.budget-verdict-ok { color: #166534; background: #dcfce7; }
+.budget-verdict-risk { color: #92400e; background: #fef3c7; }
+.budget-verdict-over { color: #991b1b; background: #fee2e2; }
+.budget-spots { padding: 0; list-style: none; }
+.budget-spots li {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.budget-unknown { color: #9a3412; font-weight: 700; }
+.budget-table { width: 100%; border-collapse: collapse; }
+.budget-table caption { text-align: left; font-weight: 700; }
+.budget-table th,
+.budget-table td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+.budget-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budget-basis,
+.budget-note { font-size: 0.8rem; color: var(--color-muted); }
+.budget-saved { margin-bottom: 12px; }
+
+@media (max-width: 600px) {
+  .budget-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--color-border); }
+  .budget-table th,
+  .budget-table td { display: block; padding: 0; border: 0; }
+  .budget-amount { white-space: normal; }
+}
