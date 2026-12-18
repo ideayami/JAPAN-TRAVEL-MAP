@@ -53,7 +53,7 @@ a { color: var(--color-primary); }
   color: var(--color-primary-dark);
   text-decoration: none;
 }
-.site-nav { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; }
+.site-nav { display: flex; gap: 8px 16px; flex-wrap: wrap; }
 .site-nav a { color: var(--color-text); text-decoration: none; font-size: 0.9rem; }
 .site-nav a:hover { color: var(--color-primary); }
 .site-nav a[aria-current='page'] {
@@ -505,3 +505,6 @@ a.home-chip, a.home-category { display: inline-block; text-decoration: none; col
 .review-button.review-tab-active { background: #111827; color: #fff; border-color: #111827; }
 
 .home-search-meta { font-size: 0.85rem; color: var(--color-muted); }
+
+.route-list { display: block; }
+.route-list > * { margin-bottom: 12px; }
