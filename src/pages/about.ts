@@ -89,7 +89,7 @@ export function renderAbout(container: HTMLElement): void {
       'Cloudflareの無料枠などで運用するため、枠を超えると一部の機能が停止することがあります。',
     ]),
     block('情報の訂正・お問い合わせ', [
-      '掲載情報の誤りや古くなった情報を見つけた場合は、GitHubのIssuesからお知らせください。確認のうえ修正します。',
+      '掲載情報の誤りや古くなった情報は、順次確認して修正します。訪問前に公式情報をご確認ください。',
       '個人情報や非公開の情報は書き込まないでください。',
     ]),
     block('免責事項', [
@@ -99,10 +99,5 @@ export function renderAbout(container: HTMLElement): void {
       'サービスの内容は、予告なく変更・停止することがあります。',
     ]),
   );
-  const contact = el('a', 'about-link', 'GitHub Issues（訂正・お問い合わせ）');
-  contact.href = 'https://github.com/ideayami/JAPAN-TRAVEL-MAP/issues';
-  contact.target = '_blank';
-  contact.rel = 'noopener noreferrer';
-  root.append(contact);
   container.replaceChildren(root);
 }
