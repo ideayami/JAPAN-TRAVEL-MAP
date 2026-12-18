@@ -128,8 +128,8 @@ export function renderRoute(container: HTMLElement): void {
   stayField.append(el('span', '', '1か所の滞在時間（目安）'), staySelect);
   controls.append(transportField, startField, stayField);
 
-  const stopList = el('div', 'events-list');
-  const output = el('div', 'events-list');
+  const stopList = el('div', 'route-list');
+  const output = el('div', 'route-list');
 
   function renderStops(): void {
     stopList.replaceChildren(el('h3', '', `訪問先（${stops.length}件）`));
