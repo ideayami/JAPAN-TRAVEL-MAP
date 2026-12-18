@@ -1,0 +1,154 @@
+/**
+ * アニメ・聖地巡礼マップ（v1.1 Phase 7、初期版）。
+ * テキスト情報中心。作品画像等は掲載しない。
+ * 公式に聖地として確認されていないものは確認状況を明示する。
+ */
+import { PREFECTURES } from '../types';
+import { el, findPrefecture } from './shared';
+
+interface Work {
+  title: string;
+  workType: string;
+  year: number;
+  prefectureCode: string;
+  area: string;
+  description: string;
+  confirmation: string;
+  officialUrl: string | null;
+}
+
+const WORKS: Work[] = [
+  {
+    title: 'スラムダンク',
+    workType: '漫画・アニメ・映画',
+    year: 1990,
+    prefectureCode: '14',
+    area: '鎌倉市（江ノ電 鎌倉高校前駅付近の踏切）',
+    description: 'オープニング映像の踏切のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: '君の名は。',
+    workType: 'アニメ映画',
+    year: 2016,
+    prefectureCode: '13',
+    area: '新宿区（須賀神社の階段付近）',
+    description: 'ラストシーンの階段のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: '千と千尋の神隠し',
+    workType: 'アニメ映画',
+    year: 2001,
+    prefectureCode: '38',
+    area: '松山市（道後温泉本館）',
+    description: '油屋のモデル候補の一つとされる温泉建築。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: 'らき☆すた',
+    workType: '漫画・アニメ',
+    year: 2004,
+    prefectureCode: '11',
+    area: '久喜市（鷲宮神社）',
+    description: '作中の神社のモデルとされ、地域と連携した取り組みでも知られる。',
+    confirmation: 'モデルとされる場所（地域連携の取り組みあり）',
+    officialUrl: null,
+  },
+  {
+    title: 'ガールズ＆パンツァー',
+    workType: 'アニメ',
+    year: 2012,
+    prefectureCode: '08',
+    area: '大洗町',
+    description: '舞台の町として地域と連携したイベント等が行われてきた。',
+    confirmation: '舞台として地域連携あり',
+    officialUrl: null,
+  },
+  {
+    title: '響け！ユーフォニアム',
+    workType: '小説・アニメ',
+    year: 2013,
+    prefectureCode: '26',
+    area: '宇治市',
+    description: '舞台の町として知られ、宇治の風景が作中に登場する。',
+    confirmation: '舞台として知られる（ファンによる関連情報含む）',
+    officialUrl: null,
+  },
+];
+
+export function renderWorks(container: HTMLElement): void {
+  const root = el('section', 'works-page');
+  root.append(
+    el('h2', '', 'アニメ・聖地巡礼マップ'),
+    el(
+      'p',
+      'events-lead',
+      '作品に関連する場所をテキスト情報で紹介します。作品の画像は掲載していません。公式に聖地として確認されていない場所は、その旨を表示します。現地では住民の方への配慮と、撮影・立入りのルールをご確認ください。',
+    ),
+  );
+
+  const controls = el('div', 'events-filters');
+  const keywordField = el('label', 'events-field');
+  const keyword = el('input', 'map-select');
+  keyword.type = 'search';
+  keyword.placeholder = '作品名・地域名';
+  keywordField.append(el('span', '', 'キーワード'), keyword);
+
+  const prefSelect = el('select', 'map-select');
+  const allPref = el('option', '', '全国');
+  allPref.value = '';
+  prefSelect.append(allPref);
+  for (const pref of PREFECTURES) {
+    const option = el('option', '', pref.name);
+    option.value = pref.code;
+    prefSelect.append(option);
+  }
+  const prefField = el('label', 'events-field');
+  prefField.append(el('span', '', '都道府県'), prefSelect);
+  controls.append(keywordField, prefField);
+
+  const count = el('p', 'events-count');
+  const list = el('div', 'events-list');
+
+  function update(): void {
+    const word = keyword.value.trim().toLowerCase();
+    const pref = prefSelect.value;
+    const matched = WORKS.filter(
+      (w) =>
+        (!pref || w.prefectureCode === pref) &&
+        (!word || `${w.title} ${w.area} ${w.description}`.toLowerCase().includes(word)),
+    );
+    count.textContent = `${matched.length}件`;
+    list.replaceChildren(
+      ...(matched.length > 0
+        ? matched.map((work) => {
+            const card = el('article', 'card events-card');
+            const mapLink = el('a', 'home-chip', 'マップで見る');
+            mapLink.href = `#/map?pref=${work.prefectureCode}`;
+            const routeLink = el('a', 'home-chip', '巡礼ルートを作る');
+            routeLink.href = '#/route';
+            card.append(
+              el('h3', 'events-name', work.title),
+              el('p', 'events-meta', `${work.workType}／${work.year}年〜`),
+              el('p', 'events-meta', `${findPrefecture(work.prefectureCode)?.name ?? ''} ${work.area}`),
+              el('p', '', work.description),
+              el('p', 'events-meta', `確認状況: ${work.confirmation}`),
+              mapLink,
+              routeLink,
+            );
+            return card;
+          })
+        : [el('p', 'events-empty', '条件に合う作品はまだ登録されていません。登録は順次追加します。')]),
+    );
+  }
+  keyword.addEventListener('input', update);
+  prefSelect.addEventListener('change', update);
+
+  root.append(controls, count, list);
+  update();
+  container.replaceChildren(root);
+}
