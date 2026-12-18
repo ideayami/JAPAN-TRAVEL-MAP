@@ -151,7 +151,7 @@ export function renderHome(container: HTMLElement): void {
   features.append(featureGrid);
 
   // 掲載状況＋おすすめスポット（API取得、失敗時は非表示のまま）
-  const stats = el('p', 'home-search-note', '');
+  const stats = el('p', 'home-search-note', '掲載件数を読み込み中…');
   hero.append(stats);
   const picks = section('home-picks', 'おすすめスポット', '登録スポットからランダムに表示します。');
   const pickGrid = el('div', 'home-card-grid');
