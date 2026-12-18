@@ -10,6 +10,8 @@ import { renderMyList } from './pages/mylist';
 import { renderAbout } from './pages/about';
 import { renderRoute } from './pages/route';
 import { renderSeasonal } from './pages/seasonal';
+import { renderTransport } from './pages/transport';
+import { renderWorks } from './pages/works';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app が見つかりません');
@@ -26,6 +28,8 @@ app.innerHTML = `
         <a href="#/budget">予算別プラン</a>
         <a href="#/route">旅行ルート</a>
         <a href="#/seasonal">季節・見頃</a>
+        <a href="#/transport">鉄道・バス</a>
+        <a href="#/works">アニメ聖地</a>
         <a href="#/ai">AI旅行コース</a>
         <a href="#/reviews">口コミ</a>
         <a href="#/mylist">マイリスト</a>
@@ -50,6 +54,8 @@ const PAGE_TITLES: Array<[string, string]> = [
   ['#/budget', '予算別プラン'],
   ['#/route', '旅行ルート作成'],
   ['#/seasonal', '季節・見頃カレンダー'],
+  ['#/transport', '鉄道・バス旅行検索'],
+  ['#/works', 'アニメ・聖地巡礼マップ'],
   ['#/ai', 'AI旅行コース'],
   ['#/reviews', '口コミ'],
   ['#/mylist', 'マイリスト'],
@@ -80,6 +86,10 @@ function route(): void {
     renderReviews(root);
   } else if (location.hash.startsWith('#/ai')) {
     renderAiTravel(root);
+  } else if (location.hash.startsWith('#/works')) {
+    renderWorks(root);
+  } else if (location.hash.startsWith('#/transport')) {
+    renderTransport(root);
   } else if (location.hash.startsWith('#/seasonal')) {
     renderSeasonal(root);
   } else if (location.hash.startsWith('#/route')) {
