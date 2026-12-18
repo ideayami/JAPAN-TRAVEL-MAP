@@ -98,13 +98,14 @@ function isSpot(value: unknown): value is Spot {
 const API_BASE = 'https://japan-travel-map-api.ideayami1021-292.workers.dev';
 
 /** 検索APIからスポットを取得。都道府県指定時は全件をページング取得する */
-async function fetchSpots(prefectureCode = ''): Promise<unknown> {
+async function fetchSpots(prefectureCode = '', category = ''): Promise<unknown> {
   try {
     const all: unknown[] = [];
     let offset = 0;
     for (;;) {
       const params = new URLSearchParams({ limit: '1000', offset: String(offset) });
       if (prefectureCode) params.set('prefecture', prefectureCode);
+      if (category) params.set('category', category);
       const response = await fetch(`${API_BASE}/api/spots?${params}`, {
         signal: AbortSignal.timeout(30_000),
       });
@@ -113,8 +114,8 @@ async function fetchSpots(prefectureCode = ''): Promise<unknown> {
       if (!Array.isArray(data.spots)) throw new Error('形式が不正です');
       all.push(...data.spots);
       offset += data.spots.length;
-      // 全国表示は最初の1000件まで（都道府県を選ぶと全件取得）
-      if (!prefectureCode || data.spots.length === 0
+      // 全国・全ジャンル表示は最初の1000件まで（都道府県かジャンルを選ぶと全件取得）
+      if ((!prefectureCode && !category) || data.spots.length === 0
         || (typeof data.total === 'number' && offset >= data.total)) break;
     }
     return all;
@@ -409,6 +410,18 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   prefectureSelect.addEventListener('change', () => selectPrefecture(prefectureSelect.value));
   categorySelect.addEventListener('change', () => {
     category = categorySelect.value;
+    if (!prefectureCode && category) {
+      const current = ++fetchSequence;
+      heading.textContent = '読み込み中…';
+      void fetchSpots('', category).then((raw) => {
+        if (current !== fetchSequence || prefectureCode) return;
+        if (Array.isArray(raw)) {
+          const fetched = raw.filter(isSpot);
+          if (fetched.length > 0) spots = fetched;
+        }
+        update();
+      });
+    }
     update();
   });
 
@@ -436,6 +449,6 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   if (prefParam && PREFECTURES.some((p) => p.code === prefParam)) {
     selectPrefecture(prefParam);
   } else if (category) {
-    update();
+    categorySelect.dispatchEvent(new Event('change'));
   }
 }
