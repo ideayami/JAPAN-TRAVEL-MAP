@@ -20,6 +20,7 @@ const FEATURES = [
   { title: 'イベント', text: '公式情報で確認したイベントの一覧です。', href: '#/events' },
   { title: 'ランキング', text: '都道府県・ジャンル別の掲載件数ランキングです。', href: '#/ranking' },
   { title: '予算別旅行プラン', text: '予算から旅行プランの概算を作れます。', href: '#/budget' },
+  { title: '旅行ルート作成', text: '行きたいスポットを選ぶと、回りやすい順序と移動時間の推定を作れます。', href: '#/route' },
   { title: 'AI旅行コース', text: '条件からAIへの指示文を作り、回答を保存できます。', href: '#/ai' },
   { title: '口コミ', text: '承認済みの口コミを見たり、投稿したりできます。', href: '#/reviews' },
   { title: 'マイリスト', text: 'お気に入り・行きたい・訪問済みを保存できます。', href: '#/mylist' },

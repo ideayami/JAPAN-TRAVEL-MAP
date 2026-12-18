@@ -204,6 +204,16 @@ export function renderEvents(container: HTMLElement): void {
     keyword.placeholder = '名前・市区町村・会場';
     keywordField.append(el('span', '', 'キーワード'), keyword);
 
+    // 他ページからのリンク（#/events?pref=13&cat=祭り&q=…）で条件を引き継ぐ
+    const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+    const prefParam = params.get('pref');
+    if (prefParam && [...prefecture.select.options].some((o) => o.value === prefParam)) {
+      prefecture.select.value = prefParam;
+    }
+    const catParam = params.get('cat');
+    if (catParam && categories.includes(catParam)) category.select.value = catParam;
+    keyword.value = params.get('q') ?? '';
+
     const filters = el('div', 'events-filters');
     filters.append(prefecture.wrapper, category.wrapper, keywordField);
     const count = el('p', 'events-count');
@@ -225,7 +235,9 @@ export function renderEvents(container: HTMLElement): void {
               t.toLowerCase().includes(word),
             )),
       );
-      count.textContent = `${matched.length}件`;
+      count.textContent = matched.length === events.length
+        ? `${matched.length}件`
+        : `全${events.length}件中 ${matched.length}件`;
       list.replaceChildren(
         ...(matched.length > 0
           ? matched.map(createCard)

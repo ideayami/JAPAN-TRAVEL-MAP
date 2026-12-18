@@ -4,7 +4,7 @@
  */
 import { PREFECTURES } from '../types';
 import type { Spot } from '../types';
-import { el, findPrefecture, loadWithFallback, STATUS_LABELS } from './shared';
+import { API_BASE, el, fetchJson, findPrefecture, isRecord, loadWithFallback, STATUS_LABELS } from './shared';
 
 const STORAGE_KEY = 'japan-travel-map:mylist';
 const STATES = [
@@ -73,8 +73,12 @@ export function renderMyList(container: HTMLElement): void {
   const results = el('div', 'mylist-grid');
 
   let spots: Spot[] = [];
+  let total = 0;
   let loaded = false;
   let current: ListState = 'want';
+  // 一覧（検索結果）に含まれない保存済みスポットの詳細キャッシュ
+  const savedSpotCache = new Map<string, Spot>();
+  let searchSeq = 0;
 
   const has = (entries: Entry[], id: string, state: ListState): boolean =>
     entries.some((e) => e.id === id && e.state === state);
@@ -137,7 +141,7 @@ export function renderMyList(container: HTMLElement): void {
     }
     const grid = el('div', 'mylist-grid');
     for (const entry of items) {
-      const spot = spots.find((s) => s.id === entry.id);
+      const spot = spots.find((s) => s.id === entry.id) ?? savedSpotCache.get(entry.id);
       let card: HTMLElement;
       if (spot) {
         card = spotCard(spot);
@@ -167,16 +171,12 @@ export function renderMyList(container: HTMLElement): void {
   const renderResults = (): void => {
     results.replaceChildren();
     if (!loaded) return;
-    const words = normalize(search.value).split(/\s+/).filter(Boolean);
-    const found = spots.filter((spot) => {
-      if (prefecture.value && spot.prefectureCode !== prefecture.value) return false;
-      const text = normalize(
-        `${spot.name} ${spot.municipality} ${spot.category} ${spot.description}`,
-      );
-      return words.every((word) => text.includes(word));
-    });
-    count.textContent = found.length === 0 ? '条件に合うスポットはありません。' : `${found.length}件`;
-    for (const spot of found) {
+    count.textContent = spots.length === 0
+      ? '条件に合うスポットはありません。別の言葉や都道府県でもお試しください。'
+      : total > spots.length
+        ? `全${total.toLocaleString('ja-JP')}件中 ${spots.length}件を表示（言葉を追加すると絞り込めます）`
+        : `${spots.length}件`;
+    for (const spot of spots) {
       const card = spotCard(spot);
       const actions = el('div', 'mylist-actions');
       for (const state of STATES) {
@@ -199,8 +199,81 @@ export function renderMyList(container: HTMLElement): void {
     syncButtons();
   };
 
-  search.addEventListener('input', renderResults);
-  prefecture.addEventListener('change', renderResults);
+  // 保存済みだが現在の一覧にないスポットをIDで取得して名前を表示する
+  const ensureSavedSpots = async (): Promise<void> => {
+    const entries = readEntries() ?? [];
+    const missing = [...new Set(entries.map((e) => e.id))]
+      .filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id))
+      .filter((id) => !savedSpotCache.has(id) && !spots.some((s) => s.id === id))
+      .slice(0, 60);
+    if (missing.length === 0) return;
+    const fetched = await Promise.allSettled(
+      missing.map((id) => fetchJson(`${API_BASE}/api/spots/${encodeURIComponent(id)}`)),
+    );
+    let added = false;
+    for (const result of fetched) {
+      if (result.status === 'fulfilled' && isRecord(result.value)
+        && typeof result.value.id === 'string') {
+        savedSpotCache.set(result.value.id, result.value as unknown as Spot);
+        added = true;
+      }
+    }
+    if (added) renderSaved();
+  };
+
+  // キーワード・都道府県はAPI側で全件から絞り込む（表示中100件の中だけを探さない）
+  const loadSpots = async (): Promise<void> => {
+    const seq = ++searchSeq;
+    const q = search.value.trim();
+    const params = new URLSearchParams({ limit: '100' });
+    if (q) params.set('q', q);
+    if (prefecture.value) params.set('prefecture', prefecture.value);
+    if (!q && !prefecture.value) params.set('sample', '1');
+    count.textContent = '検索中…';
+    try {
+      const data = await fetchJson(`${API_BASE}/api/spots?${params}`);
+      if (seq !== searchSeq) return;
+      if (!isRecord(data) || !Array.isArray(data.spots)) throw new Error('invalid');
+      spots = data.spots as Spot[];
+      total = typeof data.total === 'number' ? data.total : spots.length;
+      loaded = true;
+      message.textContent = !q && !prefecture.value && total > spots.length
+        ? `登録${total.toLocaleString('ja-JP')}件からランダムに${spots.length}件を表示しています。キーワードや都道府県で全件から探せます。`
+        : '';
+    } catch {
+      if (seq !== searchSeq) return;
+      try {
+        const result = await loadWithFallback(
+          '/api/spots?limit=100&sample=1', 'spots', 'sample-spots.json',
+        );
+        if (seq !== searchSeq) return;
+        const words = normalize(q).split(/\s+/).filter(Boolean);
+        spots = (result.items as Spot[]).filter((spot) => {
+          if (prefecture.value && spot.prefectureCode !== prefecture.value) return false;
+          const text = normalize(
+            `${spot.name} ${spot.municipality} ${spot.category} ${spot.description}`,
+          );
+          return words.every((word) => text.includes(word));
+        });
+        total = spots.length;
+        loaded = true;
+        message.textContent = 'APIに接続できないため、サンプルのスポットを表示しています。';
+      } catch {
+        count.textContent = 'スポットを読み込めませんでした。時間をおいて再読み込みしてください。';
+        return;
+      }
+    }
+    renderResults();
+    renderSaved();
+    void ensureSavedSpots();
+  };
+
+  let debounce: ReturnType<typeof setTimeout> | undefined;
+  search.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => void loadSpots(), 300);
+  });
+  prefecture.addEventListener('change', () => void loadSpots());
 
   root.append(
     el('h2', '', 'マイリスト'),
@@ -213,20 +286,5 @@ export function renderMyList(container: HTMLElement): void {
   count.textContent = '読み込み中…';
   renderSaved();
 
-  void (async () => {
-    try {
-      const result = await loadWithFallback('/api/spots?limit=100&sample=1', 'spots', 'sample-spots.json');
-      spots = result.items as Spot[];
-      loaded = true;
-      if (result.isSample) {
-        message.textContent = 'APIに接続できないため、サンプルのスポットを表示しています。';
-      } else if (result.total > spots.length) {
-        message.textContent = `登録${result.total}件のうち${spots.length}件を表示しています。`;
-      }
-      renderResults();
-      renderSaved();
-    } catch {
-      count.textContent = 'スポットを読み込めませんでした。時間をおいて再読み込みしてください。';
-    }
-  })();
+  void loadSpots();
 }
