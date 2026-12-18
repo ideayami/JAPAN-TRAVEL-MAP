@@ -1,0 +1,130 @@
+/**
+ * 季節・見頃カレンダー（v1.1 Phase 5）。
+ * 見頃時期は「例年の目安」であり、年によって変動する。
+ * 最新の開花・紅葉状況は確認できていないため断定しない。
+ */
+import { PREFECTURES } from '../types';
+import { el, findPrefecture } from './shared';
+
+interface SeasonalEntry {
+  spotId: string;
+  name: string;
+  prefectureCode: string;
+  genre: string;
+  season: string;
+  startMonth: number;
+  endMonth: number;
+  note: string;
+}
+
+const ENTRIES: SeasonalEntry[] = [
+  { spotId: 'fukuoka-dazaifu', name: '太宰府天満宮', prefectureCode: '40', genre: '梅', season: '春', startMonth: 2, endMonth: 3, note: '境内の梅が見頃を迎える時期' },
+  { spotId: 'osaka-castle', name: '大阪城公園', prefectureCode: '27', genre: '桜', season: '春', startMonth: 3, endMonth: 4, note: '西の丸庭園などの桜' },
+  { spotId: 'himeji-castle', name: '姫路城', prefectureCode: '28', genre: '桜', season: '春', startMonth: 3, endMonth: 4, note: '城と桜の組み合わせで知られる' },
+  { spotId: 'nagoya-castle', name: '名古屋城', prefectureCode: '23', genre: '桜', season: '春', startMonth: 3, endMonth: 4, note: '城内の桜' },
+  { spotId: 'matsumoto-castle', name: '松本城', prefectureCode: '20', genre: '桜', season: '春', startMonth: 4, endMonth: 4, note: '堀沿いの桜と北アルプスの眺め' },
+  { spotId: 'sapporo-odori', name: '大通公園', prefectureCode: '01', genre: '春祭り', season: '春', startMonth: 5, endMonth: 5, note: 'ライラックの時期' },
+  { spotId: 'kamakura-daibutsu', name: '高徳院（鎌倉大仏）', prefectureCode: '14', genre: '夏の絶景', season: '夏', startMonth: 6, endMonth: 7, note: '鎌倉のあじさいの時期に合わせて' },
+  { spotId: 'kagoshima-sakurajima', name: '桜島', prefectureCode: '46', genre: '夏の絶景', season: '夏', startMonth: 7, endMonth: 8, note: '夏の青空と火山の眺め' },
+  { spotId: 'nikko-toshogu', name: '日光東照宮', prefectureCode: '09', genre: '紅葉', season: '秋', startMonth: 10, endMonth: 11, note: '日光の紅葉の時期' },
+  { spotId: 'kyoto-kinkakuji', name: '金閣寺（鹿苑寺）', prefectureCode: '26', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 12, note: '庭園の紅葉' },
+  { spotId: 'nara-todaiji', name: '東大寺', prefectureCode: '29', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 12, note: '奈良公園の紅葉' },
+  { spotId: 'miyajima-itsukushima', name: '厳島神社', prefectureCode: '34', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 11, note: '紅葉谷公園の紅葉' },
+  { spotId: 'kanazawa-kenrokuen', name: '兼六園', prefectureCode: '17', genre: '雪景色', season: '冬', startMonth: 12, endMonth: 2, note: '雪吊りの冬景色' },
+  { spotId: 'shirakawago', name: '白川郷合掌造り集落', prefectureCode: '21', genre: '雪景色', season: '冬', startMonth: 12, endMonth: 2, note: '雪の合掌造り集落' },
+  { spotId: 'sapporo-odori', name: '大通公園', prefectureCode: '01', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: 'さっぽろ雪まつりの会場' },
+  { spotId: 'matsuyama-dogo', name: '道後温泉本館', prefectureCode: '38', genre: '温泉', season: '通年', startMonth: 1, endMonth: 12, note: '通年楽しめる温泉' },
+  { spotId: 'ise-jingu', name: '伊勢神宮（内宮）', prefectureCode: '24', genre: '神社・寺院', season: '通年', startMonth: 1, endMonth: 12, note: '通年参拝できる' },
+  { spotId: 'kyoto-fushimi', name: '伏見稲荷大社', prefectureCode: '26', genre: '神社・寺院', season: '通年', startMonth: 1, endMonth: 12, note: '千本鳥居は通年' },
+];
+
+function inMonth(entry: SeasonalEntry, month: number): boolean {
+  if (entry.startMonth <= entry.endMonth) return month >= entry.startMonth && month <= entry.endMonth;
+  return month >= entry.startMonth || month <= entry.endMonth;
+}
+
+export function renderSeasonal(container: HTMLElement): void {
+  const root = el('section', 'seasonal-page');
+  root.append(
+    el('h2', '', '季節・見頃カレンダー'),
+    el(
+      'p',
+      'events-lead',
+      '見頃の時期は例年の目安です。年によって前後するため、最新の開花・紅葉・開催状況は公式情報でご確認ください。',
+    ),
+  );
+
+  const nowMonth = new Date(Date.now() + 9 * 3600_000).getUTCMonth() + 1;
+  const controls = el('div', 'events-filters');
+
+  const monthSelect = el('select', 'map-select');
+  for (let m = 1; m <= 12; m++) {
+    const option = el('option', '', `${m}月`);
+    option.value = String(m);
+    monthSelect.append(option);
+  }
+  monthSelect.value = String(nowMonth);
+  const monthField = el('label', 'events-field');
+  monthField.append(el('span', '', '月'), monthSelect);
+
+  const genreSelect = el('select', 'map-select');
+  const allGenre = el('option', '', 'すべてのジャンル');
+  allGenre.value = '';
+  genreSelect.append(allGenre);
+  for (const genre of [...new Set(ENTRIES.map((e) => e.genre))]) {
+    const option = el('option', '', genre);
+    option.value = genre;
+    genreSelect.append(option);
+  }
+  const genreField = el('label', 'events-field');
+  genreField.append(el('span', '', 'ジャンル'), genreSelect);
+
+  const prefSelect = el('select', 'map-select');
+  const allPref = el('option', '', '全国');
+  allPref.value = '';
+  prefSelect.append(allPref);
+  for (const pref of PREFECTURES) {
+    const option = el('option', '', pref.name);
+    option.value = pref.code;
+    prefSelect.append(option);
+  }
+  const prefField = el('label', 'events-field');
+  prefField.append(el('span', '', '都道府県'), prefSelect);
+  controls.append(monthField, genreField, prefField);
+
+  const count = el('p', 'events-count');
+  const list = el('div', 'events-list');
+
+  function update(): void {
+    const month = Number(monthSelect.value);
+    const genre = genreSelect.value;
+    const pref = prefSelect.value;
+    const matched = ENTRIES.filter(
+      (e) => inMonth(e, month) && (!genre || e.genre === genre) && (!pref || e.prefectureCode === pref),
+    );
+    count.textContent = `${month}月の見頃（例年の目安）：${matched.length}件`;
+    list.replaceChildren(
+      ...(matched.length > 0
+        ? matched.map((entry) => {
+            const card = el('article', 'card events-card');
+            const link = el('a', 'home-chip', 'マップで見る');
+            link.href = `#/map?pref=${entry.prefectureCode}`;
+            card.append(
+              el('h3', 'events-name', entry.name),
+              el('p', 'events-period', `${entry.genre}（${entry.season}）／例年の目安 ${entry.startMonth}月〜${entry.endMonth}月`),
+              el('p', 'events-meta', `${findPrefecture(entry.prefectureCode)?.name ?? ''}／${entry.note}`),
+              link,
+            );
+            return card;
+          })
+        : [el('p', 'events-empty', '条件に合う見頃スポットはまだ登録されていません。登録は順次追加します。')]),
+    );
+  }
+  monthSelect.addEventListener('change', update);
+  genreSelect.addEventListener('change', update);
+  prefSelect.addEventListener('change', update);
+
+  root.append(controls, count, list);
+  update();
+  container.replaceChildren(root);
+}
