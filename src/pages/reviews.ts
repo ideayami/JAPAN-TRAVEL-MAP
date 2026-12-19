@@ -406,8 +406,8 @@ function publicView(): HTMLElement {
       }));
       if (isSample) {
         spotMessage.show('現在サンプルデータを表示中のため、口コミの投稿はできません。', true);
-      } else if (result.total > spots.length) {
-        spotMessage.show(`登録${result.total}件のうち${spots.length}件のスポットを表示しています。`);
+      } else {
+        spotMessage.show(`登録スポットからランダムに${spots.length}件を表示しています。`);
       }
       updateTarget();
       await load();

@@ -31,6 +31,23 @@ function corsHeaders(env) {
         Vary: 'Origin',
     };
 }
+/* D1無料枠（アカウント共通の1日読み取り上限）を守るため、変化の少ないGET応答は
+   Workerのメモリとブラウザ側で短時間キャッシュする。口コミ・管理・投稿は対象外（no-store）。
+   書き込み成功時は同一Worker内のキャッシュを消す。 */
+const CACHE_TTLS = [
+    [/^\/api\/stats$/, 3600],
+    [/^\/api\/prefectures$/, 86400],
+    [/^\/api\/events$/, 3600],
+    [/^\/api\/spots$/, 300],
+    [/^\/api\/spots\/[A-Za-z0-9_-]{1,64}$/, 600],
+];
+const responseCache = new Map();
+function cacheTtl(path) {
+    for (const [pattern, ttl] of CACHE_TTLS)
+        if (pattern.test(path))
+            return ttl;
+    return 0;
+}
 function json(env, data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -256,13 +273,16 @@ function prefectureParam(url) {
     }
     return value || null;
 }
-async function search(env, url, select, table, where, values, order) {
+async function search(env, url, select, table, where, values, order, skipCount = false) {
     const { limit, offset } = paging(url);
     const condition = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} ${condition}`)
-        .bind(...values).first();
+    // sample取得では全件COUNT（全件走査）を省略し、totalはnullで返す
+    const count = skipCount
+        ? null
+        : await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} ${condition}`)
+            .bind(...values).first();
     const { results } = await env.DB.prepare(`${select} ${condition} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...values, limit, offset).all();
-    return { results, total: count?.n ?? 0 };
+    return { results, total: skipCount ? null : count?.n ?? 0 };
 }
 async function listSpots(url, env) {
     const where = ["status <> 'expired'"];
@@ -287,10 +307,9 @@ async function listSpots(url, env) {
       OR instr(lower(description), lower(?)) > 0)`);
         values.push(q, q, q);
     }
-    const order = url.searchParams.get('sample') === '1'
-        ? 'RANDOM()'
-        : 'prefecture_code, name, id';
-    const { results, total } = await search(env, url, SPOT_SELECT, 'spots', where, values, order);
+    const sample = url.searchParams.get('sample') === '1';
+    const order = sample ? 'RANDOM()' : 'prefecture_code, name, id';
+    const { results, total } = await search(env, url, SPOT_SELECT, 'spots', where, values, order, sample);
     return json(env, { spots: results, total });
 }
 async function listEvents(url, env) {
@@ -572,8 +591,9 @@ async function route(request, env, ctx) {
         if (path === '/api/stats') {
             const byPref = await env.DB.prepare("SELECT prefecture_code AS code, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY prefecture_code").all();
             const byCat = await env.DB.prepare("SELECT category, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY category").all();
-            const totalRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM spots WHERE status <> 'expired'").first();
-            return json(env, { total: totalRow?.n ?? 0, byPrefecture: byPref.results, byCategory: byCat.results });
+            // 総数は都道府県別集計の合計で代替し、全件COUNTを1本減らす
+            const total = byPref.results.reduce((sum, row) => sum + row.n, 0);
+            return json(env, { total, byPrefecture: byPref.results, byCategory: byCat.results });
         }
         if (path === '/api/spots')
             return listSpots(url, env);
@@ -600,7 +620,35 @@ export default {
             });
         }
         try {
-            return await route(request, env, ctx);
+            const url = new URL(request.url);
+            const path = url.pathname.replace(/\/+$/, '');
+            const origin = request.headers.get('Origin');
+            if (origin && origin !== env.ALLOWED_ORIGIN.replace(/\/+$/, '')) {
+                throw new HttpError(403, '許可されていないオリジンです。');
+            }
+            const ttl = request.method === 'GET' ? cacheTtl(path) : 0;
+            if (ttl > 0) {
+                url.searchParams.sort();
+                const key = url.toString();
+                const hit = responseCache.get(key);
+                if (hit && hit.expiresAt > Date.now()) {
+                    return new Response(hit.body, { status: 200, headers: new Headers(hit.headers) });
+                }
+                const response = await route(request, env, ctx);
+                if (response.status !== 200)
+                    return response;
+                const headers = new Headers(response.headers);
+                headers.set('Cache-Control', `public, max-age=${ttl}, stale-while-revalidate=${ttl}`);
+                const body = await response.text();
+                if (responseCache.size >= 200)
+                    responseCache.clear();
+                responseCache.set(key, { body, headers, expiresAt: Date.now() + ttl * 1000 });
+                return new Response(body, { status: 200, headers });
+            }
+            const response = await route(request, env, ctx);
+            if (request.method !== 'GET' && response.status < 300)
+                responseCache.clear();
+            return response;
         }
         catch (error) {
             if (error instanceof HttpError)

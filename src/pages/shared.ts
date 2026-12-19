@@ -40,6 +40,28 @@ export async function fetchJson(url: string): Promise<unknown> {
   return res.json();
 }
 
+/**
+ * 変化の少ない集計などをsessionStorageに短時間保持し、ページ遷移ごとの再取得を減らす
+ * （データベース無料枠の読み取り量を守るため）。保持できない環境では通常取得に切り替える。
+ */
+export async function fetchJsonCached(url: string, ttlMs = 10 * 60_000): Promise<unknown> {
+  const key = `jtm-cache:${url}`;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const saved = JSON.parse(raw) as { at?: unknown; data?: unknown };
+      if (typeof saved.at === 'number' && Date.now() - saved.at < ttlMs && 'data' in saved) {
+        return saved.data;
+      }
+    }
+  } catch { /* 保持分が壊れていれば通常取得へ */ }
+  const data = await fetchJson(url);
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+  } catch { /* 保存できなくても表示は続ける */ }
+  return data;
+}
+
 export interface Loaded {
   items: unknown[];
   total: number;

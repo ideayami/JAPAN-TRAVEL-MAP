@@ -237,8 +237,8 @@ export function renderMyList(container: HTMLElement): void {
       spots = data.spots as Spot[];
       total = typeof data.total === 'number' ? data.total : spots.length;
       loaded = true;
-      message.textContent = !q && !prefecture.value && total > spots.length
-        ? `登録${total.toLocaleString('ja-JP')}件からランダムに${spots.length}件を表示しています。キーワードや都道府県で全件から探せます。`
+      message.textContent = !q && !prefecture.value
+        ? `登録スポットからランダムに${spots.length}件を表示しています。キーワードや都道府県で全件から探せます。`
         : '';
     } catch {
       if (seq !== searchSeq) return;

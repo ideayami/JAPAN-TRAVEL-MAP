@@ -4,7 +4,7 @@
  */
 import { PREFECTURES, REGIONS, SPOT_CATEGORIES } from '../types';
 import type { Spot } from '../types';
-import { API_BASE, el, fetchJson, findPrefecture, isRecord, loadWithFallback, STATUS_LABELS } from './shared';
+import { API_BASE, el, fetchJson, fetchJsonCached, findPrefecture, isRecord, loadWithFallback, STATUS_LABELS } from './shared';
 
 const BUDGETS = [
   { limit: 1000, theme: '気軽なおでかけ' },
@@ -158,7 +158,7 @@ export function renderHome(container: HTMLElement): void {
   picks.append(pickGrid);
   void (async () => {
     try {
-      const data = await fetchJson(`${API_BASE}/api/stats`);
+      const data = await fetchJsonCached(`${API_BASE}/api/stats`);
       if (isRecord(data) && typeof data.total === 'number') {
         stats.textContent = `現在 ${data.total.toLocaleString('ja-JP')} 件のスポットを掲載中（47都道府県）`;
       }

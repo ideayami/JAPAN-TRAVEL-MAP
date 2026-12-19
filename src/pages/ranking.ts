@@ -3,7 +3,7 @@
  * 人気順ではなく、掲載スポット件数の集計であることを明記する。
  */
 import { REGIONS } from '../types';
-import { API_BASE, el, findPrefecture, isRecord, loadWithFallback } from './shared';
+import { API_BASE, el, fetchJsonCached, findPrefecture, isRecord, loadWithFallback } from './shared';
 
 interface RankingSpot {
   category: string;
@@ -78,24 +78,29 @@ export function renderRanking(container: HTMLElement): void {
     try {
       // 全件集計API（/api/stats）を優先し、失敗したら従来方式に切り替える
       try {
-        const res = await fetch(`${API_BASE}/api/stats`);
-        if (res.ok) {
-          const data = (await res.json()) as {
+        const data = (await fetchJsonCached(`${API_BASE}/api/stats`)) as {
+            total?: unknown;
+            byPrefecture?: unknown;
+            byCategory?: unknown;
+          };
+        if (typeof data.total === 'number'
+          && Array.isArray(data.byPrefecture) && Array.isArray(data.byCategory)) {
+          const stats = data as {
             total: number;
             byPrefecture: { code: string; n: number }[];
             byCategory: { category: string; n: number }[];
           };
           status.remove();
-          root.append(el('p', 'ranking-total', `スポット総数: ${data.total}件`));
-          const prefRows: Row[] = data.byPrefecture
+          root.append(el('p', 'ranking-total', `スポット総数: ${stats.total}件`));
+          const prefRows: Row[] = stats.byPrefecture
             .map((r) => [findPrefecture(r.code)?.name ?? r.code, r.n] as Row)
             .sort((a, b) => b[1] - a[1]);
-          const catRows: Row[] = data.byCategory
+          const catRows: Row[] = stats.byCategory
             .map((r) => [r.category, r.n] as Row)
             .sort((a, b) => b[1] - a[1]);
           const regionName = new Map(REGIONS.map((r) => [r.id, r.name]));
           const regionCounts = new Map<string, number>(REGIONS.map((r) => [r.name, 0]));
-          for (const r of data.byPrefecture) {
+          for (const r of stats.byPrefecture) {
             const pref = findPrefecture(r.code);
             if (pref) {
               const name = regionName.get(pref.region) ?? pref.region;
