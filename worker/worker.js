@@ -592,7 +592,8 @@ async function route(request, env, ctx) {
             const byPref = await env.DB.prepare("SELECT prefecture_code AS code, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY prefecture_code").all();
             const byCat = await env.DB.prepare("SELECT category, COUNT(*) AS n FROM spots WHERE status <> 'expired' GROUP BY category").all();
             // 総数は都道府県別集計の合計で代替し、全件COUNTを1本減らす
-            const total = byPref.results.reduce((sum, row) => sum + row.n, 0);
+            const total = byPref.results
+                .reduce((sum, row) => sum + row.n, 0);
             return json(env, { total, byPrefecture: byPref.results, byCategory: byCat.results });
         }
         if (path === '/api/spots')
