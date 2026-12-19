@@ -206,7 +206,9 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
 
   let prefectureCode = '';
   let category = '';
+  let keyword = '';
   let selectedId = '';
+  let pendingSpotId = '';
 
   const prefectureSelect = el('select', 'map-select');
   const categorySelect = el('select', 'map-select');
@@ -220,12 +222,20 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   addOption(categorySelect, '', '全ジャンル');
   SPOT_CATEGORIES.forEach((c) => addOption(categorySelect, c, c));
 
+  const keywordInput = el('input', 'map-select map-search');
+  keywordInput.type = 'search';
+  keywordInput.placeholder = 'スポット名・市区町村で検索';
+  keywordInput.maxLength = 50;
+
   const controls = el('div', 'map-controls');
   for (const [text, select] of [['都道府県', prefectureSelect], ['ジャンル', categorySelect]] as const) {
     const label = el('label', 'map-control');
     label.append(el('span', '', text), select);
     controls.append(label);
   }
+  const keywordLabel = el('label', 'map-control');
+  keywordLabel.append(el('span', '', 'キーワード'), keywordInput);
+  controls.append(keywordLabel);
 
   const svg = svgEl('svg', {
     viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
@@ -246,7 +256,10 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   const heading = el('h3', 'map-list-title');
   const list = el('ul', 'map-list');
 
-  const visibleSpots = (): Spot[] => spots.filter((s) => !category || s.category === category);
+  const visibleSpots = (): Spot[] => spots.filter((s) =>
+    (!category || s.category === category)
+    && (!keyword || s.name.includes(keyword) || s.municipality.includes(keyword)
+      || s.category.includes(keyword)));
 
   const renderDetail = (spot: Spot | undefined): void => {
     detail.replaceChildren();
@@ -364,7 +377,9 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
       list.append(el('li', 'map-note', `表示は先頭300件までです（全${inArea.length}件）。ジャンルで絞り込んでください。`));
     }
     if (spotsLoaded && inArea.length === 0) {
-      list.append(el('li', 'map-note', '条件に合うスポットはまだ登録されていません。'));
+      list.append(el('li', 'map-note', keyword
+        ? 'キーワードに合うスポットがありません。都道府県を選ぶと、その県の全スポットから探せます。'
+        : '条件に合うスポットはまだ登録されていません。'));
     }
     renderDetail(inArea.find((s) => s.id === selectedId));
   };
@@ -392,7 +407,13 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
         const fetched = raw.filter(isSpot);
         if (fetched.length > 0) spots = fetched;
       }
+      if (pendingSpotId) {
+        const target = spots.find((s) => s.id === pendingSpotId);
+        if (target) selectedId = target.id;
+        pendingSpotId = '';
+      }
       update();
+      if (selectedId) detail.scrollIntoView({ block: 'nearest' });
     });
   };
 
@@ -407,6 +428,15 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   }
   svg.append(pinLayer);
 
+  let keywordTimer = 0;
+  keywordInput.addEventListener('input', () => {
+    window.clearTimeout(keywordTimer);
+    keywordTimer = window.setTimeout(() => {
+      keyword = keywordInput.value.trim();
+      selectedId = '';
+      update();
+    }, 200);
+  });
   prefectureSelect.addEventListener('change', () => selectPrefecture(prefectureSelect.value));
   categorySelect.addEventListener('change', () => {
     category = categorySelect.value;
@@ -442,6 +472,13 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const prefParam = params.get('pref') ?? '';
   const catParam = params.get('cat') ?? '';
+  const keywordParam = (params.get('q') ?? '').trim().slice(0, 50);
+  if (keywordParam) {
+    keyword = keywordParam;
+    keywordInput.value = keywordParam;
+    update();
+  }
+  pendingSpotId = (params.get('spot') ?? '').slice(0, 64);
   if (catParam && SPOT_CATEGORIES.includes(catParam as never)) {
     category = catParam;
     categorySelect.value = catParam;

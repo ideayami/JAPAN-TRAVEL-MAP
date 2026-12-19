@@ -36,11 +36,38 @@ const ENTRIES: SeasonalEntry[] = [
   { spotId: 'matsuyama-dogo', name: '道後温泉本館', prefectureCode: '38', genre: '温泉', season: '通年', startMonth: 1, endMonth: 12, note: '通年楽しめる温泉' },
   { spotId: 'ise-jingu', name: '伊勢神宮（内宮）', prefectureCode: '24', genre: '神社・寺院', season: '通年', startMonth: 1, endMonth: 12, note: '通年参拝できる' },
   { spotId: 'kyoto-fushimi', name: '伏見稲荷大社', prefectureCode: '26', genre: '神社・寺院', season: '通年', startMonth: 1, endMonth: 12, note: '千本鳥居は通年' },
+  { spotId: 'ibaraki-kairakuen', name: '偕楽園', prefectureCode: '08', genre: '梅', season: '春', startMonth: 2, endMonth: 3, note: '梅林で知られる日本三名園の一つ' },
+  { spotId: 'shizuoka-kawazu', name: '河津桜（河津町）', prefectureCode: '22', genre: '桜', season: '春', startMonth: 2, endMonth: 3, note: '早咲きの河津桜並木' },
+  { spotId: 'tokyo-ueno', name: '上野恩賜公園', prefectureCode: '13', genre: '桜', season: '春', startMonth: 3, endMonth: 4, note: '桜の名所として知られる' },
+  { spotId: 'aomori-hirosaki', name: '弘前公園', prefectureCode: '02', genre: '桜', season: '春', startMonth: 4, endMonth: 5, note: '弘前城と桜、堀の花筏で知られる' },
+  { spotId: 'akita-kakunodate', name: '角館の桜', prefectureCode: '05', genre: '桜', season: '春', startMonth: 4, endMonth: 5, note: '武家屋敷通りと桧木内川堤の桜' },
+  { spotId: 'nara-yoshino', name: '吉野山', prefectureCode: '29', genre: '桜', season: '春', startMonth: 4, endMonth: 4, note: '山全体が桜で知られる' },
+  { spotId: 'tochigi-ashikaga-flower', name: 'あしかがフラワーパーク', prefectureCode: '09', genre: '藤', season: '春', startMonth: 4, endMonth: 5, note: '大藤の時期' },
+  { spotId: 'ibaraki-hitachi-nemophila', name: '国営ひたち海浜公園', prefectureCode: '08', genre: 'ネモフィラ', season: '春', startMonth: 4, endMonth: 5, note: 'みはらしの丘のネモフィラ' },
+  { spotId: 'kanagawa-meigetsuin', name: '明月院', prefectureCode: '14', genre: 'あじさい', season: '夏', startMonth: 6, endMonth: 7, note: 'あじさい寺として知られる' },
+  { spotId: 'hokkaido-furano', name: '富良野のラベンダー畑', prefectureCode: '01', genre: 'ラベンダー', season: '夏', startMonth: 7, endMonth: 7, note: 'ラベンダーの開花時期' },
+  { spotId: 'ibaraki-hitachi-kochia', name: '国営ひたち海浜公園', prefectureCode: '08', genre: 'コキア', season: '秋', startMonth: 10, endMonth: 10, note: 'みはらしの丘のコキアの紅葉' },
+  { spotId: 'miyagi-naruko', name: '鳴子峡', prefectureCode: '04', genre: '紅葉', season: '秋', startMonth: 10, endMonth: 11, note: '渓谷の紅葉' },
+  { spotId: 'aichi-korankei', name: '香嵐渓', prefectureCode: '23', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 11, note: '紅葉の名所として知られる' },
+  { spotId: 'kyoto-arashiyama', name: '嵐山', prefectureCode: '26', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 12, note: '渡月橋周辺の紅葉' },
+  { spotId: 'hokkaido-shiretoko-ice', name: '知床の流氷', prefectureCode: '01', genre: '流氷', season: '冬', startMonth: 2, endMonth: 3, note: '流氷が接岸する時期（年により変動）' },
+  { spotId: 'yamagata-zao', name: '蔵王の樹氷', prefectureCode: '06', genre: '樹氷', season: '冬', startMonth: 1, endMonth: 2, note: '樹氷が見られる時期' },
+  { spotId: 'yamagata-ginzan', name: '銀山温泉', prefectureCode: '06', genre: '雪景色', season: '冬', startMonth: 12, endMonth: 2, note: '雪の温泉街の景色' },
+  { spotId: 'akita-yokote-kamakura', name: '横手のかまくら', prefectureCode: '05', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: 'かまくら行事の時期' },
 ];
 
 function inMonth(entry: SeasonalEntry, month: number): boolean {
   if (entry.startMonth <= entry.endMonth) return month >= entry.startMonth && month <= entry.endMonth;
   return month >= entry.startMonth || month <= entry.endMonth;
+}
+
+/** 指定した都道府県・月に見頃（例年の目安）を迎える登録スポット。AI旅行コース連携用。 */
+export function seasonalFor(
+  prefectureCode: string,
+  month: number,
+): { name: string; genre: string; note: string }[] {
+  return ENTRIES.filter((e) => e.prefectureCode === prefectureCode && inMonth(e, month))
+    .map((e) => ({ name: e.name, genre: e.genre, note: e.note }));
 }
 
 export function renderSeasonal(container: HTMLElement): void {
@@ -108,12 +135,16 @@ export function renderSeasonal(container: HTMLElement): void {
         ? matched.map((entry) => {
             const card = el('article', 'card events-card');
             const link = el('a', 'home-chip', 'マップで見る');
-            link.href = `#/map?pref=${entry.prefectureCode}`;
+            link.href = `#/map?pref=${entry.prefectureCode}&spot=${encodeURIComponent(entry.spotId)}`;
+            const aiLink = el('a', 'home-chip', 'この県でAIコース');
+            aiLink.href = `#/ai?pref=${entry.prefectureCode}&month=${month}`;
+            const links = el('p', 'events-links');
+            links.append(link, aiLink);
             card.append(
               el('h3', 'events-name', entry.name),
               el('p', 'events-period', `${entry.genre}（${entry.season}）／例年の目安 ${entry.startMonth}月〜${entry.endMonth}月`),
               el('p', 'events-meta', `${findPrefecture(entry.prefectureCode)?.name ?? ''}／${entry.note}`),
-              link,
+              links,
             );
             return card;
           })
