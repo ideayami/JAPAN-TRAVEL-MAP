@@ -78,7 +78,95 @@ const WORKS: Work[] = [
     confirmation: '舞台として知られる（ファンによる関連情報含む）',
     officialUrl: null,
   },
+  {
+    title: 'けいおん！',
+    workType: '漫画・アニメ',
+    year: 2007,
+    prefectureCode: '25',
+    area: '犬上郡豊郷町（豊郷小学校旧校舎群）',
+    description: '作中の学校のモデルとされる校舎として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: 'あの日見た花の名前を僕達はまだ知らない。',
+    workType: 'アニメ',
+    year: 2011,
+    prefectureCode: '11',
+    area: '秩父市',
+    description: '舞台の町として知られ、地域と連携した取り組みも行われてきた。',
+    confirmation: '舞台として知られる（地域連携の取り組みあり）',
+    officialUrl: null,
+  },
+  {
+    title: '氷菓',
+    workType: '小説・アニメ',
+    year: 2001,
+    prefectureCode: '21',
+    area: '高山市',
+    description: '作中の町のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: '耳をすませば',
+    workType: 'アニメ映画',
+    year: 1995,
+    prefectureCode: '13',
+    area: '多摩市（聖蹟桜ヶ丘駅周辺）',
+    description: '作中の町のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: '花咲くいろは',
+    workType: 'アニメ',
+    year: 2011,
+    prefectureCode: '17',
+    area: '金沢市（湯涌温泉）',
+    description: '作中の温泉地のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: 'ゆるキャン△',
+    workType: '漫画・アニメ',
+    year: 2015,
+    prefectureCode: '19',
+    area: '南巨摩郡身延町',
+    description: '主人公たちの暮らす町のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: 'サマータイムレンダ',
+    workType: '漫画・アニメ',
+    year: 2017,
+    prefectureCode: '30',
+    area: '和歌山市（友ヶ島）',
+    description: '作中の島のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
+  {
+    title: '涼宮ハルヒの憂鬱',
+    workType: '小説・アニメ',
+    year: 2003,
+    prefectureCode: '28',
+    area: '西宮市',
+    description: '作中の町のモデルとされる場所として知られる。',
+    confirmation: 'モデルとされる場所（ファンによる関連情報）',
+    officialUrl: null,
+  },
 ];
+
+/** 指定した都道府県の聖地候補。AI旅行コース連携用。確認状況をそのまま返す。 */
+export function worksFor(
+  prefectureCode: string,
+): { title: string; area: string; confirmation: string }[] {
+  return WORKS.filter((w) => w.prefectureCode === prefectureCode)
+    .map((w) => ({ title: w.title, area: w.area, confirmation: w.confirmation }));
+}
 
 export function renderWorks(container: HTMLElement): void {
   const root = el('section', 'works-page');
@@ -131,6 +219,8 @@ export function renderWorks(container: HTMLElement): void {
             mapLink.href = `#/map?pref=${work.prefectureCode}`;
             const routeLink = el('a', 'home-chip', '巡礼ルートを作る');
             routeLink.href = '#/route';
+            const aiLink = el('a', 'home-chip', 'この県でAIコース');
+            aiLink.href = `#/ai?pref=${work.prefectureCode}&style=anime`;
             card.append(
               el('h3', 'events-name', work.title),
               el('p', 'events-meta', `${work.workType}／${work.year}年〜`),
@@ -139,6 +229,7 @@ export function renderWorks(container: HTMLElement): void {
               el('p', 'events-meta', `確認状況: ${work.confirmation}`),
               mapLink,
               routeLink,
+              aiLink,
             );
             return card;
           })
