@@ -4,6 +4,7 @@
  */
 import { PREFECTURES, SPOT_CATEGORIES } from '../types';
 import type { Spot, SpotStatus } from '../types';
+import { OFFICIAL_SPOT_LINKS } from './shared';
 
 interface PrefectureFeature {
   properties: { areaCode: string; areaName: string };
@@ -286,9 +287,13 @@ async function load(root: HTMLElement, loading: HTMLElement): Promise<void> {
       el('p', '', spot.description),
       info,
     );
+    const officialFallback = OFFICIAL_SPOT_LINKS[spot.id];
     const links = [
       externalLink(spot.officialUrl, '公式サイト'),
       externalLink(spot.sourceUrl, '情報の出典'),
+      ...(spot.officialUrl || !officialFallback
+        ? []
+        : [externalLink(officialFallback.url, `公式サイト（${officialFallback.name}・2026-12-20確認）`)]),
     ].filter((link): link is HTMLElement => link !== null);
     if (links.length > 0) {
       const row = el('p', 'map-links');
