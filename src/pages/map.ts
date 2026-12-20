@@ -106,6 +106,8 @@ async function fetchSpots(prefectureCode = '', category = ''): Promise<unknown> 
       const params = new URLSearchParams({ limit: '1000', offset: String(offset) });
       if (prefectureCode) params.set('prefecture', prefectureCode);
       if (category) params.set('category', category);
+      // 全国・全ジャンル表示は地域が偏らないようランダム抽出する
+      if (!prefectureCode && !category) params.set('sample', '1');
       const response = await fetch(`${API_BASE}/api/spots?${params}`, {
         signal: AbortSignal.timeout(30_000),
       });
@@ -114,7 +116,7 @@ async function fetchSpots(prefectureCode = '', category = ''): Promise<unknown> 
       if (!Array.isArray(data.spots)) throw new Error('形式が不正です');
       all.push(...data.spots);
       offset += data.spots.length;
-      // 全国・全ジャンル表示は最初の1000件まで（都道府県かジャンルを選ぶと全件取得）
+      // 全国・全ジャンル表示はランダム抽出1000件まで（都道府県かジャンルを選ぶと全件取得）
       if ((!prefectureCode && !category) || data.spots.length === 0
         || (typeof data.total === 'number' && offset >= data.total)) break;
     }
