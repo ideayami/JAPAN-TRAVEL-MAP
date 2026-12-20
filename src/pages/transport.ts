@@ -116,11 +116,16 @@ export function renderTransport(container: HTMLElement): void {
     el(
       'p',
       '',
-      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。',
+      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。出典：各JR公式サイト／確認日：2026-12-20／確認状態：公式ページを確認。',
     ),
   );
   const links: Array<[string, string]> = [
-    ['JRおでかけネット（青春18きっぷ等）', 'https://www.jreast.co.jp/'],
+    ['JR東日本 公式サイト', 'https://www.jreast.co.jp/'],
+    ['JR西日本 公式サイト', 'https://www.westjr.co.jp/'],
+    ['JR東海 公式サイト', 'https://jr-central.co.jp/'],
+    ['JR北海道 公式サイト', 'https://www.jrhokkaido.co.jp/'],
+    ['JR四国 公式サイト', 'https://www.jr-shikoku.co.jp/'],
+    ['JR九州 公式サイト', 'https://www.jrkyushu.co.jp/'],
     ['Googleマップで経路を調べる', 'https://www.google.com/maps'],
   ];
   for (const [label, href] of links) {
