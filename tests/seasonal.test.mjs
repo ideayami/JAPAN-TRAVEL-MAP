@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 // 見頃時期は「例年の目安」であり、ここでは月・都道府県コード等の妥当性だけを見る。
 test('seasonal entries', async () => {
   const source = await readFile(new URL('../src/pages/seasonal.ts', import.meta.url), 'utf8');
-  const entryRe = /\{\s*spotId:\s*'([^']+)',\s*name:\s*'([^']+)',\s*prefectureCode:\s*'(\d{2})',\s*genre:\s*'([^']+)',\s*season:\s*'([^']+)',\s*startMonth:\s*(\d+),\s*endMonth:\s*(\d+),\s*note:\s*'([^']+)'\s*\}/g;
+  const entryRe = /\{\s*spotId:\s*'([^']+)',\s*name:\s*'([^']+)',\s*prefectureCode:\s*'(\d{2})',\s*genre:\s*'([^']+)',\s*season:\s*'([^']+)',\s*startMonth:\s*(\d+),\s*endMonth:\s*(\d+),\s*note:\s*'([^']+)',\s*sourceName:\s*'([^']+)',\s*sourceUrl:\s*'(https:\/\/[^']+)'\s*\}/g;
   const entries = [...source.matchAll(entryRe)];
   assert.ok(entries.length >= 30, `見頃データが少なすぎます: ${entries.length}件`);
   const seen = new Set();
