@@ -116,7 +116,7 @@ export function renderTransport(container: HTMLElement): void {
     el(
       'p',
       '',
-      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。出典：各JR公式サイト／確認日：2026-12-20／確認状態：公式ページを確認。',
+      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。出典：各交通事業者の公式サイト／確認日：2026-12-20／確認状態：公式ページを確認。',
     ),
   );
   const links: Array<[string, string]> = [
@@ -126,6 +126,15 @@ export function renderTransport(container: HTMLElement): void {
     ['JR北海道 公式サイト', 'https://www.jrhokkaido.co.jp/'],
     ['JR四国 公式サイト', 'https://www.jr-shikoku.co.jp/'],
     ['JR九州 公式サイト', 'https://www.jrkyushu.co.jp/'],
+    ['東京メトロ 公式サイト', 'http://www.tokyometro.jp/index.html'],
+    ['東京都交通局 公式サイト', 'https://www.kotsu.metro.tokyo.jp/sitemap/'],
+    ['近畿日本鉄道 公式サイト', 'https://www.kintetsu.co.jp/'],
+    ['阪急電鉄 公式サイト', 'https://www.hankyu.co.jp/'],
+    ['名古屋鉄道 公式サイト', 'https://top.meitetsu.co.jp/'],
+    ['西日本鉄道 公式サイト', 'https://www.nishitetsu.jp/'],
+    ['日本バス協会 公式サイト', 'https://www.bus.or.jp'],
+    ['ANA 公式サイト', 'http://www.ana.co.jp/'],
+    ['JAL 公式サイト', 'http://www.jal.co.jp/'],
     ['Googleマップで経路を調べる', 'https://www.google.com/maps'],
   ];
   for (const [label, href] of links) {

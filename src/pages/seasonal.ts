@@ -56,6 +56,18 @@ const ENTRIES: SeasonalEntry[] = [
   { spotId: 'yamagata-zao', name: '蔵王の樹氷', prefectureCode: '06', genre: '樹氷', season: '冬', startMonth: 1, endMonth: 2, note: '樹氷が見られる時期', sourceName: '蔵王温泉 公式サイト', sourceUrl: 'https://zaomountainresort.com/' },
   { spotId: 'yamagata-ginzan', name: '銀山温泉', prefectureCode: '06', genre: '雪景色', season: '冬', startMonth: 12, endMonth: 2, note: '雪の温泉街の景色', sourceName: '銀山温泉 公式サイト', sourceUrl: 'https://www.ginzanonsen.jp/' },
   { spotId: 'akita-yokote-kamakura', name: '横手のかまくら', prefectureCode: '05', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: 'かまくら行事の時期', sourceName: '横手市観光協会 公式サイト', sourceUrl: 'https://www.yokotekamakura.com/' },
+  { spotId: 'kyoto-kitano-tenmangu', name: '北野天満宮', prefectureCode: '26', genre: '梅', season: '春', startMonth: 2, endMonth: 3, note: '梅苑「花の庭」の公開時期（例年2月上旬〜3月下旬）', sourceName: '北野天満宮 公式サイト', sourceUrl: 'https://kitanotenmangu.or.jp/guidance/' },
+  { spotId: 'shizuoka-atami-baien', name: '熱海梅園', prefectureCode: '22', genre: '梅', season: '春', startMonth: 1, endMonth: 3, note: '早咲きの梅と梅まつりの時期', sourceName: '熱海市公式ウェブサイト', sourceUrl: 'https://www.city.atami.lg.jp/shisetsu/bunka/1002057/1002058.html' },
+  { spotId: 'osaka-mint-sakura', name: '造幣局 桜の通り抜け', prefectureCode: '27', genre: '桜', season: '春', startMonth: 4, endMonth: 4, note: '八重桜の通り抜け（開催日・申込方法は年ごとに公式案内を確認）', sourceName: '造幣局 公式サイト', sourceUrl: 'https://www.mint.go.jp/' },
+  { spotId: 'nagano-takato-castle', name: '高遠城址公園', prefectureCode: '20', genre: '桜', season: '春', startMonth: 3, endMonth: 4, note: 'タカトオコヒガンザクラのさくら祭り（3月末〜4月中旬）', sourceName: '伊那市公式ホームページ', sourceUrl: 'https://www.inacity.jp/shisetsu/koenshisetsu/takatojoshikoen.html' },
+  { spotId: 'okinawa-nakijin-castle', name: '今帰仁城跡', prefectureCode: '47', genre: '桜', season: '春', startMonth: 1, endMonth: 2, note: '寒緋桜の桜まつりの時期（1月下旬〜2月上旬）', sourceName: '今帰仁城跡 公式サイト', sourceUrl: 'https://www.nakijinjoseki-osi.jp/' },
+  { spotId: 'hokkaido-takinoue-shibazakura', name: '芝ざくら滝上公園', prefectureCode: '01', genre: '芝桜', season: '春', startMonth: 5, endMonth: 6, note: '芝ざくらまつりの時期（5月上旬〜6月上旬）', sourceName: '北海道公式サイト（都市公園案内）', sourceUrl: 'https://www.pref.hokkaido.lg.jp/kn/tkn/hana/place/o038.html' },
+  { spotId: 'kyoto-mimurotoji', name: '三室戸寺', prefectureCode: '26', genre: 'あじさい', season: '夏', startMonth: 6, endMonth: 7, note: 'あじさい園の時期', sourceName: '三室戸寺 公式サイト', sourceUrl: 'https://www.mimurotoji.com/' },
+  { spotId: 'hokkaido-hokuryu-sunflower', name: '北竜町ひまわりの里', prefectureCode: '01', genre: 'ひまわり', season: '夏', startMonth: 7, endMonth: 8, note: 'ひまわりまつりの時期（例年7月中旬〜8月下旬）', sourceName: '北竜町公式ホームページ', sourceUrl: 'https://www.town.hokuryu.hokkaido.jp/kanko/12179/' },
+  { spotId: 'saitama-kinchakuda', name: '巾着田曼珠沙華公園', prefectureCode: '11', genre: '曼珠沙華', season: '秋', startMonth: 9, endMonth: 10, note: '曼珠沙華まつりの時期', sourceName: '日高市 曼珠沙華の里「巾着田」公式ホームページ', sourceUrl: 'https://kinchakuda.com/' },
+  { spotId: 'tokyo-showa-kinen-cosmos', name: '国営昭和記念公園', prefectureCode: '13', genre: 'コスモス', season: '秋', startMonth: 9, endMonth: 10, note: 'コスモスまつりの時期', sourceName: '国営昭和記念公園 公式サイト', sourceUrl: 'https://www.showakinen-koen.jp/event/56303/' },
+  { spotId: 'kyoto-eikando', name: '永観堂（禅林寺）', prefectureCode: '26', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 12, note: '「もみじの永観堂」の紅葉の時期', sourceName: '永観堂禅林寺 公式サイト', sourceUrl: 'https://www.eikando.or.jp/' },
+  { spotId: 'fukushima-ouchijuku-snow', name: '大内宿', prefectureCode: '07', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: '雪灯籠の雪まつりは2月の週末（日程は公式案内を確認）', sourceName: '大内宿観光協会 公式サイト', sourceUrl: 'https://www.ouchi-juku.com/detail/622/news/news-273106.html' },
 ];
 
 function inMonth(entry: SeasonalEntry, month: number): boolean {
