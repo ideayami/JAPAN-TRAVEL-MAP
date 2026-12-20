@@ -15,6 +15,7 @@ interface Work {
   description: string;
   confirmation: string;
   officialUrl: string | null;
+  sourceName: string | null;
 }
 
 const WORKS: Work[] = [
@@ -26,7 +27,8 @@ const WORKS: Work[] = [
     area: '鎌倉市（江ノ電 鎌倉高校前駅付近の踏切）',
     description: 'オープニング映像の踏切のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.trip-kamakura.com/',
+    sourceName: '鎌倉市観光協会 鎌倉観光公式ガイド',
   },
   {
     title: '君の名は。',
@@ -36,7 +38,8 @@ const WORKS: Work[] = [
     area: '新宿区（須賀神社の階段付近）',
     description: 'ラストシーンの階段のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.kiminona.com/',
+    sourceName: '映画『君の名は。』公式サイト',
   },
   {
     title: '千と千尋の神隠し',
@@ -46,7 +49,8 @@ const WORKS: Work[] = [
     area: '松山市（道後温泉本館）',
     description: '油屋のモデル候補の一つとされる温泉建築。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.ghibli.jp/works/chihiro/',
+    sourceName: 'スタジオジブリ 公式サイト',
   },
   {
     title: 'らき☆すた',
@@ -57,6 +61,7 @@ const WORKS: Work[] = [
     description: '作中の神社のモデルとされ、地域と連携した取り組みでも知られる。',
     confirmation: 'モデルとされる場所（地域連携の取り組みあり）',
     officialUrl: null,
+    sourceName: null,
   },
   {
     title: 'ガールズ＆パンツァー',
@@ -66,7 +71,8 @@ const WORKS: Work[] = [
     area: '大洗町',
     description: '舞台の町として地域と連携したイベント等が行われてきた。',
     confirmation: '舞台として地域連携あり',
-    officialUrl: null,
+    officialUrl: 'https://www.oarai-info.jp/',
+    sourceName: '大洗観光協会 公式サイト',
   },
   {
     title: '響け！ユーフォニアム',
@@ -76,7 +82,8 @@ const WORKS: Work[] = [
     area: '宇治市',
     description: '舞台の町として知られ、宇治の風景が作中に登場する。',
     confirmation: '舞台として知られる（ファンによる関連情報含む）',
-    officialUrl: null,
+    officialUrl: 'https://www.kyoto-uji-kankou.or.jp/',
+    sourceName: '宇治市観光協会 公式ホームページ',
   },
   {
     title: 'けいおん！',
@@ -86,7 +93,8 @@ const WORKS: Work[] = [
     area: '犬上郡豊郷町（豊郷小学校旧校舎群）',
     description: '作中の学校のモデルとされる校舎として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.toyosato-kanko.jp/',
+    sourceName: '豊郷町観光協会 公式サイト',
   },
   {
     title: 'あの日見た花の名前を僕達はまだ知らない。',
@@ -96,7 +104,8 @@ const WORKS: Work[] = [
     area: '秩父市',
     description: '舞台の町として知られ、地域と連携した取り組みも行われてきた。',
     confirmation: '舞台として知られる（地域連携の取り組みあり）',
-    officialUrl: null,
+    officialUrl: 'https://www.chichibu-omotenashi.com/',
+    sourceName: '秩父地域おもてなし観光公社 公式サイト',
   },
   {
     title: '氷菓',
@@ -106,7 +115,8 @@ const WORKS: Work[] = [
     area: '高山市',
     description: '作中の町のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.hidatakayama.or.jp/',
+    sourceName: '飛騨高山旅ガイド（公式）',
   },
   {
     title: '耳をすませば',
@@ -116,7 +126,8 @@ const WORKS: Work[] = [
     area: '多摩市（聖蹟桜ヶ丘駅周辺）',
     description: '作中の町のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.city.tama.lg.jp/',
+    sourceName: '多摩市公式ホームページ',
   },
   {
     title: '花咲くいろは',
@@ -126,7 +137,8 @@ const WORKS: Work[] = [
     area: '金沢市（湯涌温泉）',
     description: '作中の温泉地のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.yuwaku.gr.jp/',
+    sourceName: '湯涌温泉観光協会 公式サイト',
   },
   {
     title: 'ゆるキャン△',
@@ -136,7 +148,8 @@ const WORKS: Work[] = [
     area: '南巨摩郡身延町',
     description: '主人公たちの暮らす町のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://www.town.minobu.lg.jp/',
+    sourceName: '身延町公式ホームページ',
   },
   {
     title: 'サマータイムレンダ',
@@ -147,6 +160,7 @@ const WORKS: Work[] = [
     description: '作中の島のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
     officialUrl: null,
+    sourceName: null,
   },
   {
     title: '涼宮ハルヒの憂鬱',
@@ -156,7 +170,8 @@ const WORKS: Work[] = [
     area: '西宮市',
     description: '作中の町のモデルとされる場所として知られる。',
     confirmation: 'モデルとされる場所（ファンによる関連情報）',
-    officialUrl: null,
+    officialUrl: 'https://nishinomiya-kanko.jp/',
+    sourceName: 'にしのみや観光協会 公式サイト',
   },
 ];
 
@@ -221,12 +236,28 @@ export function renderWorks(container: HTMLElement): void {
             routeLink.href = '#/route';
             const aiLink = el('a', 'home-chip', 'この県でAIコース');
             aiLink.href = `#/ai?pref=${work.prefectureCode}&style=anime`;
+            const officialLink = work.officialUrl
+              ? el('a', 'home-chip', '公式情報を見る')
+              : null;
+            if (officialLink && work.officialUrl) {
+              officialLink.href = work.officialUrl;
+              officialLink.target = '_blank';
+              officialLink.rel = 'noopener noreferrer';
+            }
             card.append(
               el('h3', 'events-name', work.title),
               el('p', 'events-meta', `${work.workType}／${work.year}年〜`),
               el('p', 'events-meta', `${findPrefecture(work.prefectureCode)?.name ?? ''} ${work.area}`),
               el('p', '', work.description),
               el('p', 'events-meta', `確認状況: ${work.confirmation}`),
+              el(
+                'p',
+                'events-meta',
+                work.sourceName
+                  ? `出典：${work.sourceName}／確認日：2026-12-20／確認状態：公式ページを確認（作品との関係は上記の確認状況のとおり）`
+                  : '出典：公式ページを確認できていないため未掲載／確認状態：未確認（理由：公式の案内ページを特定できなかった）',
+              ),
+              ...(officialLink ? [officialLink] : []),
               mapLink,
               routeLink,
               aiLink,
