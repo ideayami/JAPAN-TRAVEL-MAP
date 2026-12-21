@@ -74,6 +74,11 @@ const ENTRIES: SeasonalEntry[] = [
   { spotId: 'aomori-towadako-winter', name: '十和田湖冬物語（休屋）', prefectureCode: '02', genre: '雪まつり', season: '冬', startMonth: 1, endMonth: 2, note: '冬花火などの湖畔イベント（開催日・休止日は公式案内を確認）', sourceName: '十和田湖冬物語 公式サイト', sourceUrl: 'https://towadako-winter.com/', verifiedAt: '2026-12-21' },
   { spotId: 'nagano-nozawa-dosojin', name: '野沢温泉 道祖神祭り', prefectureCode: '20', genre: '火祭り', season: '冬', startMonth: 1, endMonth: 1, note: '1月15日の火祭り（観覧条件は年ごとに公式案内を確認）', sourceName: '野沢温泉観光ガイド 公式サイト', sourceUrl: 'https://nozawakanko.jp/event/the-nozawa-onsen-dosojin-festival/', verifiedAt: '2026-12-21' },
   { spotId: 'shizuoka-minamiizu-sakura', name: 'みなみの桜と菜の花（南伊豆町）', prefectureCode: '22', genre: '桜', season: '春', startMonth: 2, endMonth: 3, note: '青野川沿いの河津桜と菜の花（例年の見ごろは桜2月中旬〜3月上旬）', sourceName: 'JR東日本 伊豆・箱根・湯河原 花とイベント情報', sourceUrl: 'https://www.jreast.co.jp/yokohama/izu-atami/season/january.html', verifiedAt: '2026-12-21' },
+  { spotId: 'fukushima-miharu-takizakura', name: '三春滝桜', prefectureCode: '07', genre: '桜', season: '春', startMonth: 4, endMonth: 4, note: '日本三大桜の一つ。開花状況・観桜料は公式案内を確認', sourceName: 'みはる観光協会 公式サイト', sourceUrl: 'https://miharukoma.com/pickuplist', verifiedAt: '2026-12-21' },
+  { spotId: 'hokkaido-shikotsu-hyoutou', name: '千歳・支笏湖氷濤まつり', prefectureCode: '01', genre: '雪まつり', season: '冬', startMonth: 1, endMonth: 2, note: '支笏湖温泉の氷像まつり（開催期間は年ごとに公式案内を確認）', sourceName: '千歳市公式サイト', sourceUrl: 'https://www.city.chitose.lg.jp/ala-chitose-life/news/event/2000020.html', verifiedAt: '2026-12-21' },
+  { spotId: 'nara-wakakusayama-yamayaki', name: '若草山焼き', prefectureCode: '29', genre: '火祭り', season: '冬', startMonth: 1, endMonth: 1, note: '毎年1月第4土曜日の行事（開催可否・観覧方法は公式案内を確認）', sourceName: '若草山焼き行事 公式サイト', sourceUrl: 'https://yamayaki.pref.nara.lg.jp/faq/', verifiedAt: '2026-12-21' },
+  { spotId: 'akita-moriyoshi-juhyo', name: '森吉山の樹氷', prefectureCode: '05', genre: '樹氷', season: '冬', startMonth: 1, endMonth: 3, note: '樹氷観賞期間は1月上旬〜3月上旬が目安（運休・状況は公式案内を確認）', sourceName: '北秋田市公式ホームページ', sourceUrl: 'https://www.city.kitaakita.akita.jp/news/p20261207172419', verifiedAt: '2026-12-21' },
+  { spotId: 'okinawa-churaumi', name: '沖縄美ら海水族館', prefectureCode: '47', genre: '水族館', season: '通年', startMonth: 1, endMonth: 12, note: '通年開館（営業時間・料金・休館日は公式サイトを確認）', sourceName: '沖縄美ら海水族館 公式サイト', sourceUrl: 'https://churaumi.okinawa/', verifiedAt: '2026-12-21' },
 ];
 
 function inMonth(entry: SeasonalEntry, month: number): boolean {
@@ -137,7 +142,13 @@ export function renderSeasonal(container: HTMLElement): void {
   }
   const prefField = el('label', 'events-field');
   prefField.append(el('span', '', '都道府県'), prefSelect);
-  controls.append(monthField, genreField, prefField);
+
+  const keywordInput = el('input', 'map-select');
+  keywordInput.type = 'search';
+  keywordInput.placeholder = 'スポット名・見どころで検索';
+  const keywordField = el('label', 'events-field');
+  keywordField.append(el('span', '', 'キーワード'), keywordInput);
+  controls.append(monthField, genreField, prefField, keywordField);
 
   const count = el('p', 'events-count');
   const list = el('div', 'events-list');
@@ -146,8 +157,13 @@ export function renderSeasonal(container: HTMLElement): void {
     const month = Number(monthSelect.value);
     const genre = genreSelect.value;
     const pref = prefSelect.value;
+    const keyword = keywordInput.value.trim();
     const matched = ENTRIES.filter(
-      (e) => inMonth(e, month) && (!genre || e.genre === genre) && (!pref || e.prefectureCode === pref),
+      (e) =>
+        inMonth(e, month) &&
+        (!genre || e.genre === genre) &&
+        (!pref || e.prefectureCode === pref) &&
+        (!keyword || `${e.name} ${e.genre} ${e.note}`.includes(keyword)),
     );
     count.textContent = `${month}月の見頃（例年の目安）：${matched.length}件`;
     list.replaceChildren(
@@ -179,6 +195,7 @@ export function renderSeasonal(container: HTMLElement): void {
   monthSelect.addEventListener('change', update);
   genreSelect.addEventListener('change', update);
   prefSelect.addEventListener('change', update);
+  keywordInput.addEventListener('input', update);
 
   root.append(controls, count, list);
   update();
