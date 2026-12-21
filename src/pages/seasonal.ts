@@ -17,6 +17,7 @@ interface SeasonalEntry {
   note: string;
   sourceName: string;
   sourceUrl: string;
+  verifiedAt?: string;
 }
 
 const ENTRIES: SeasonalEntry[] = [
@@ -68,6 +69,11 @@ const ENTRIES: SeasonalEntry[] = [
   { spotId: 'tokyo-showa-kinen-cosmos', name: '国営昭和記念公園', prefectureCode: '13', genre: 'コスモス', season: '秋', startMonth: 9, endMonth: 10, note: 'コスモスまつりの時期', sourceName: '国営昭和記念公園 公式サイト', sourceUrl: 'https://www.showakinen-koen.jp/event/56303/' },
   { spotId: 'kyoto-eikando', name: '永観堂（禅林寺）', prefectureCode: '26', genre: '紅葉', season: '秋', startMonth: 11, endMonth: 12, note: '「もみじの永観堂」の紅葉の時期', sourceName: '永観堂禅林寺 公式サイト', sourceUrl: 'https://www.eikando.or.jp/' },
   { spotId: 'fukushima-ouchijuku-snow', name: '大内宿', prefectureCode: '07', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: '雪灯籠の雪まつりは2月の週末（日程は公式案内を確認）', sourceName: '大内宿観光協会 公式サイト', sourceUrl: 'https://www.ouchi-juku.com/detail/622/news/news-273106.html' },
+  { spotId: 'hokkaido-sounkyo-hyobaku', name: '層雲峡温泉 氷瀑まつり', prefectureCode: '01', genre: '雪まつり', season: '冬', startMonth: 1, endMonth: 3, note: '氷像のライトアップ（開催期間は年ごとに公式案内を確認）', sourceName: '層雲峡観光協会 公式サイト', sourceUrl: 'https://www.sounkyo.net/hyoubaku/', verifiedAt: '2026-12-21' },
+  { spotId: 'aomori-hirosaki-snow-lantern', name: '弘前公園', prefectureCode: '02', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: '弘前城雪燈籠まつりの時期（日程は年ごとに公式案内を確認）', sourceName: '弘前観光コンベンション協会 公式サイト', sourceUrl: 'https://www.hirosaki-kanko.or.jp/edit.html?id=snow_lantern_festival', verifiedAt: '2026-12-21' },
+  { spotId: 'aomori-towadako-winter', name: '十和田湖冬物語（休屋）', prefectureCode: '02', genre: '雪まつり', season: '冬', startMonth: 1, endMonth: 2, note: '冬花火などの湖畔イベント（開催日・休止日は公式案内を確認）', sourceName: '十和田湖冬物語 公式サイト', sourceUrl: 'https://towadako-winter.com/', verifiedAt: '2026-12-21' },
+  { spotId: 'nagano-nozawa-dosojin', name: '野沢温泉 道祖神祭り', prefectureCode: '20', genre: '火祭り', season: '冬', startMonth: 1, endMonth: 1, note: '1月15日の火祭り（観覧条件は年ごとに公式案内を確認）', sourceName: '野沢温泉観光ガイド 公式サイト', sourceUrl: 'https://nozawakanko.jp/event/the-nozawa-onsen-dosojin-festival/', verifiedAt: '2026-12-21' },
+  { spotId: 'shizuoka-minamiizu-sakura', name: 'みなみの桜と菜の花（南伊豆町）', prefectureCode: '22', genre: '桜', season: '春', startMonth: 2, endMonth: 3, note: '青野川沿いの河津桜と菜の花（例年の見ごろは桜2月中旬〜3月上旬）', sourceName: 'JR東日本 伊豆・箱根・湯河原 花とイベント情報', sourceUrl: 'https://www.jreast.co.jp/yokohama/izu-atami/season/january.html', verifiedAt: '2026-12-21' },
 ];
 
 function inMonth(entry: SeasonalEntry, month: number): boolean {
@@ -91,7 +97,7 @@ export function renderSeasonal(container: HTMLElement): void {
     el(
       'p',
       'events-lead',
-      '見頃の時期は例年の目安です。各スポットに公式情報の出典と確認日（2026-12-20）を付けています。年によって前後するため、最新の開花・紅葉・開催状況はリンク先の公式情報でご確認ください。',
+      '見頃の時期は例年の目安です。各スポットに公式情報の出典と確認日を付けています。年によって前後するため、最新の開花・紅葉・開催状況はリンク先の公式情報でご確認ください。',
     ),
   );
 
@@ -162,7 +168,7 @@ export function renderSeasonal(container: HTMLElement): void {
               el('h3', 'events-name', entry.name),
               el('p', 'events-period', `${entry.genre}（${entry.season}）／例年の目安 ${entry.startMonth}月〜${entry.endMonth}月`),
               el('p', 'events-meta', `${findPrefecture(entry.prefectureCode)?.name ?? ''}／${entry.note}`),
-              el('p', 'events-meta', `出典：${entry.sourceName}／確認日：2026-12-20／確認状態：公式ページを確認（見頃時期は例年の目安）`),
+              el('p', 'events-meta', `出典：${entry.sourceName}／確認日：${entry.verifiedAt ?? '2026-12-20'}／確認状態：公式ページを確認（見頃時期は例年の目安）`),
               links,
             );
             return card;

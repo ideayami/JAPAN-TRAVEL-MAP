@@ -203,6 +203,10 @@ export function renderEvents(container: HTMLElement): void {
     keyword.type = 'search';
     keyword.placeholder = '名前・市区町村・会場';
     keywordField.append(el('span', '', 'キーワード'), keyword);
+    const ongoingField = el('label', 'events-field');
+    const ongoing = el('input', '');
+    ongoing.type = 'checkbox';
+    ongoingField.append(ongoing, el('span', '', '開催中のみ'));
 
     // 他ページからのリンク（#/events?pref=13&cat=祭り&q=…）で条件を引き継ぐ
     const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -213,9 +217,10 @@ export function renderEvents(container: HTMLElement): void {
     const catParam = params.get('cat');
     if (catParam && categories.includes(catParam)) category.select.value = catParam;
     keyword.value = params.get('q') ?? '';
+    ongoing.checked = params.get('ongoing') === '1';
 
     const filters = el('div', 'events-filters');
-    filters.append(prefecture.wrapper, category.wrapper, keywordField);
+    filters.append(prefecture.wrapper, category.wrapper, keywordField, ongoingField);
     const count = el('p', 'events-count');
     count.setAttribute('aria-live', 'polite');
     const list = el('div', 'events-list');
@@ -226,8 +231,11 @@ export function renderEvents(container: HTMLElement): void {
       const pref = prefecture.select.value;
       const cat = category.select.value;
       const word = keyword.value.trim().toLowerCase();
+      const today = todayInJapan();
       const matched = events.filter(
         (e) =>
+          (!ongoing.checked ||
+            (e.startAt.slice(0, 10) <= today && today <= (e.endAt ?? e.startAt).slice(0, 10))) &&
           (!pref || Number(e.prefectureCode) === Number(pref)) &&
           (!cat || e.category === cat) &&
           (!word ||
@@ -247,6 +255,7 @@ export function renderEvents(container: HTMLElement): void {
     prefecture.select.addEventListener('change', update);
     category.select.addEventListener('change', update);
     keyword.addEventListener('input', update);
+    ongoing.addEventListener('change', update);
     update();
   }
 }
