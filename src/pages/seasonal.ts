@@ -79,6 +79,11 @@ const ENTRIES: SeasonalEntry[] = [
   { spotId: 'nara-wakakusayama-yamayaki', name: '若草山焼き', prefectureCode: '29', genre: '火祭り', season: '冬', startMonth: 1, endMonth: 1, note: '毎年1月第4土曜日の行事（開催可否・観覧方法は公式案内を確認）', sourceName: '若草山焼き行事 公式サイト', sourceUrl: 'https://yamayaki.pref.nara.lg.jp/faq/', verifiedAt: '2026-12-21' },
   { spotId: 'akita-moriyoshi-juhyo', name: '森吉山の樹氷', prefectureCode: '05', genre: '樹氷', season: '冬', startMonth: 1, endMonth: 3, note: '樹氷観賞期間は1月上旬〜3月上旬が目安（運休・状況は公式案内を確認）', sourceName: '北秋田市公式ホームページ', sourceUrl: 'https://www.city.kitaakita.akita.jp/news/p20261207172419', verifiedAt: '2026-12-21' },
   { spotId: 'okinawa-churaumi', name: '沖縄美ら海水族館', prefectureCode: '47', genre: '水族館', season: '通年', startMonth: 1, endMonth: 12, note: '通年開館（営業時間・料金・休館日は公式サイトを確認）', sourceName: '沖縄美ら海水族館 公式サイト', sourceUrl: 'https://churaumi.okinawa/', verifiedAt: '2026-12-21' },
+  { spotId: 'hokkaido-otaru-yukiakari', name: '小樽雪あかりの路', prefectureCode: '01', genre: '雪まつり', season: '冬', startMonth: 2, endMonth: 2, note: '小樽運河などにろうそくの明かりが灯る冬の行事（開催日程は年ごとに公式案内を確認）', sourceName: '小樽雪あかりの路 公式サイト', sourceUrl: 'https://yukiakarinomichi.org/', verifiedAt: '2026-12-22' },
+  { spotId: 'nagano-jigokudani-yaenkoen', name: '地獄谷野猿公苑', prefectureCode: '20', genre: '雪景色', season: '冬', startMonth: 12, endMonth: 3, note: '野生のニホンザルが温泉に入る姿で知られる（サルは野生のため来苑しない日もあり、最新状況は公式案内を確認）', sourceName: '地獄谷野猿公苑 公式サイト', sourceUrl: 'https://www.jigokudani-yaenkoen.co.jp/', verifiedAt: '2026-12-22' },
+  { spotId: 'hyogo-kobe-luminarie', name: '神戸ルミナリエ', prefectureCode: '28', genre: 'イルミネーション', season: '冬', startMonth: 1, endMonth: 2, note: '第32回は2027年1月29日〜2月7日、薄暮〜21:30点灯（有料エリア・チケットは公式案内を確認）', sourceName: '神戸ルミナリエ 公式サイト', sourceUrl: 'https://kobe-luminarie.jp/', verifiedAt: '2026-12-22' },
+  { spotId: 'kumamoto-kurokawa-yuakari', name: '黒川温泉 湯あかり', prefectureCode: '43', genre: 'イルミネーション', season: '冬', startMonth: 12, endMonth: 3, note: '竹灯籠の点灯は2026年12月19日〜2027年3月31日（点灯時間は公式案内を確認）', sourceName: '黒川温泉 公式サイト', sourceUrl: 'https://www.kurokawaonsen.or.jp/', verifiedAt: '2026-12-22' },
+  { spotId: 'nagasaki-lantern-festival', name: '長崎ランタンフェスティバル', prefectureCode: '42', genre: 'ランタン', season: '冬', startMonth: 2, endMonth: 2, note: '新地中華街など市内中心部にランタンが飾られる（開催日程・点灯時間は年ごとに公式案内を確認）', sourceName: '長崎市公式観光サイト travel nagasaki', sourceUrl: 'https://www.at-nagasaki.jp/lantern-festival', verifiedAt: '2026-12-22' },
 ];
 
 function inMonth(entry: SeasonalEntry, month: number): boolean {
@@ -93,6 +98,18 @@ export function seasonalFor(
 ): { name: string; genre: string; note: string }[] {
   return ENTRIES.filter((e) => e.prefectureCode === prefectureCode && inMonth(e, month))
     .map((e) => ({ name: e.name, genre: e.genre, note: e.note }));
+}
+
+/** 指定した月に見頃（例年の目安）を迎える登録スポット。ホームの「今月の見頃」用。 */
+export function seasonalInMonth(
+  month: number,
+): { name: string; genre: string; prefectureCode: string; note: string }[] {
+  return ENTRIES.filter((e) => inMonth(e, month)).map((e) => ({
+    name: e.name,
+    genre: e.genre,
+    prefectureCode: e.prefectureCode,
+    note: e.note,
+  }));
 }
 
 export function renderSeasonal(container: HTMLElement): void {

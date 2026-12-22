@@ -116,7 +116,7 @@ export function renderTransport(container: HTMLElement): void {
     el(
       'p',
       '',
-      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。出典：各交通事業者の公式サイト／確認日：2026-12-20（追加分は2026-12-21）／確認状態：公式ページを確認。',
+      '実際の電車・バスの時刻や運賃は、交通機関の公式サイトや外部の経路検索サービスでご確認ください。企画乗車券・フリーきっぷは販売期間・利用期間・価格が変わるため、公式案内と確認日を確認してから利用してください。出典：各交通事業者の公式サイト／確認日：2026-12-20（追加分は2026-12-21・2026-12-22）／確認状態：公式ページを確認。',
     ),
   );
   const links: Array<[string, string]> = [
@@ -140,6 +140,12 @@ export function renderTransport(container: HTMLElement): void {
     ['京阪電車 公式サイト', 'http://www.keihan.co.jp/'],
     ['阪神電車 公式サイト', 'http://www.hanshin.co.jp/'],
     ['南海電鉄 公式サイト', 'http://www.nankai.co.jp/'],
+    ['京王電鉄 公式サイト', 'https://www.keio.co.jp/'],
+    ['京急電鉄 公式サイト', 'https://www.keikyu.co.jp/'],
+    ['相鉄グループ 公式サイト', 'https://www.sotetsu.co.jp/'],
+    ['名古屋市交通局 公式サイト', 'https://www.kotsu.city.nagoya.jp/'],
+    ['Osaka Metro 公式サイト', 'https://www.osakametro.co.jp/'],
+    ['福岡市地下鉄 公式サイト', 'https://subway.city.fukuoka.lg.jp/'],
     ['Googleマップで経路を調べる', 'https://www.google.com/maps'],
   ];
   for (const [label, href] of links) {

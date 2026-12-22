@@ -5,6 +5,7 @@
 import { PREFECTURES, REGIONS, SPOT_CATEGORIES } from '../types';
 import type { Spot } from '../types';
 import { API_BASE, el, fetchJson, fetchJsonCached, findPrefecture, isRecord, loadWithFallback, STATUS_LABELS } from './shared';
+import { seasonalInMonth } from './seasonal';
 
 const BUDGETS = [
   { limit: 1000, theme: '気軽なおでかけ' },
@@ -104,6 +105,26 @@ export function renderHome(container: HTMLElement): void {
     results,
   );
 
+  // 今月の見頃（例年の目安、季節・見頃カレンダーへ）
+  const nowMonth = new Date(Date.now() + 9 * 3600_000).getUTCMonth() + 1;
+  const seasonal = section(
+    'home-seasonal',
+    `${nowMonth}月の見頃`,
+    '例年の目安です。最新の開花・開催状況は各公式情報でご確認ください。',
+  );
+  const seasonalGrid = el('div', 'home-card-grid');
+  for (const entry of seasonalInMonth(nowMonth).slice(0, 6)) {
+    const card = el('article', 'card');
+    card.append(
+      el('h3', '', entry.name),
+      el('p', '', `${findPrefecture(entry.prefectureCode)?.name ?? ''}／${entry.genre}`),
+      el('p', '', entry.note),
+      linkChip('見頃カレンダーで見る', '#/seasonal', 'home-chip'),
+    );
+    seasonalGrid.append(card);
+  }
+  seasonal.append(seasonalGrid);
+
   // 地方・都道府県（マップへ）
   const areas = section('home-regions', '地方・都道府県から探す', '行きたいエリアを選ぶとマップが開きます。');
   const regionGrid = el('div', 'home-region-grid');
@@ -180,6 +201,6 @@ export function renderHome(container: HTMLElement): void {
     } catch { picks.remove(); }
   })();
 
-  root.append(hero, picks, areas, categories, budgets, features);
+  root.append(hero, seasonal, picks, areas, categories, budgets, features);
   container.replaceChildren(root);
 }
