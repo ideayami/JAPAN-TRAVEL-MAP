@@ -8,7 +8,7 @@ test('seasonal entries', async () => {
   const source = await readFile(new URL('../src/pages/seasonal.ts', import.meta.url), 'utf8');
   const entryRe = /\{\s*spotId:\s*'([^']+)',\s*name:\s*'([^']+)',\s*prefectureCode:\s*'(\d{2})',\s*genre:\s*'([^']+)',\s*season:\s*'([^']+)',\s*startMonth:\s*(\d+),\s*endMonth:\s*(\d+),\s*note:\s*'([^']+)',\s*sourceName:\s*'([^']+)',\s*sourceUrl:\s*'(https:\/\/[^']+)'(?:,\s*verifiedAt:\s*'\d{4}-\d{2}-\d{2}')?\s*\}/g;
   const entries = [...source.matchAll(entryRe)];
-  assert.ok(entries.length >= 63, `見頃データが少なすぎます: ${entries.length}件`);
+  assert.ok(entries.length >= 68, `見頃データが少なすぎます: ${entries.length}件`);
   const seen = new Set();
   for (const [, spotId, name, code, genre, , start, end] of entries) {
     const label = `${name} (${spotId})`;
